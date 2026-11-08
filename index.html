@@ -533,6 +533,8 @@
     const memo = rec.memo || '';
     if (rec.st === '휴무') return 'off';
     if (rec.st === '외근' || rec.st === '출장' || memo.includes('외부사역') || memo.includes('외근')) return 'out';
+    // 예외사항에 그날 '외근'이 있으면 출근 기록이 있어도 외근으로 봅니다 (지각 아님)
+    if (exceptionsFor(memId, year, month, day).some(e => OUT_TYPES.includes(e.type))) return 'out';
     if (rec.st === '협의지각') return 'ok';
     // 메모가 있는 날은 상태가 '지각'이어도 정상출근으로 봅니다
     if (memo) return 'ok';
