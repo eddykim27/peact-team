@@ -93,16 +93,17 @@ dialog textarea{height:70px;padding:10px 12px;resize:vertical}
 .k-html{--tc:#f97316}.k-pdf{--tc:#e5484d}.k-img{--tc:#0ea5a4}.k-vid{--tc:#6366f1}.k-file{--tc:#7f8f89}
 .tile,.row{cursor:grab}.tile a,.row a{-webkit-user-drag:none}.drag-ghost{opacity:.35}.drag-chosen{box-shadow:0 8px 24px rgba(0,0,0,.18)}.row.drag-chosen{background:var(--card)}
 .sk{background:rgba(255,255,255,.08);border-radius:16px;min-height:128px;animation:pulse 1.2s ease-in-out infinite}.skr{height:44px;border-radius:12px;background:var(--card);margin:8px 0;animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.5}}
-#arch{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:8px;background:var(--g);color:#fff;border-radius:999px;padding:0 18px;min-height:52px;box-shadow:0 8px 24px rgba(0,40,30,.3);font-weight:700;transition:transform .15s,background .15s}
+.side{flex:1 1 280px;max-width:420px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}.side .search{max-width:none;width:100%;flex:none}
+#arch{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:0 16px;min-height:44px;font-weight:700;transition:transform .15s,background .15s;z-index:6}
+#arch:hover{background:rgba(255,255,255,.18)}
 #arch .cnt{background:var(--lime);color:var(--g);border-radius:999px;padding:1px 8px;font-size:13px;min-width:26px;text-align:center}
 .archive #arch .cnt{display:none}
-.dragcat #arch{transform:scale(1.1);outline:3px dashed var(--lime);outline-offset:4px}
+.dragcat #arch{position:fixed;top:16px;left:50%;transform:translateX(-50%) scale(1.1);background:var(--g);min-height:56px;padding:0 22px;box-shadow:0 10px 30px rgba(0,40,30,.35);outline:3px dashed var(--lime);outline-offset:4px}
 .dragcat #arch .lbl::after{content:" · 여기에 놓기"}
-#arch.over{background:var(--coral);transform:scale(1.18)}
+.dragcat #arch.over{background:var(--coral);transform:translateX(-50%) scale(1.2)}
 .ch{cursor:grab}.cat.drag-ghost{opacity:.3}
 .vh{margin-bottom:22px}.vh h2{font-size:30px}.vh p{margin:6px 0 0;color:var(--mute)}
 .badge{font:500 12px "IBM Plex Sans KR";color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
-main,.band:last-of-type{padding-bottom:110px}
 .archive #addcat{display:none}
 .danger{background:var(--coral);color:#fff}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;transition:.2s;pointer-events:none;z-index:9}
@@ -117,7 +118,8 @@ main,.band:last-of-type{padding-bottom:110px}
  <div class="wrap">
   <div class="head">
    <div><h1>피스팀 링크 모음</h1><p>팀이 함께 보는 시트·문서·피그마·대시보드와 공유 파일을 한곳에서.</p></div>
-      <label class="search" aria-label="링크 검색"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="제목·메모·주소로 찾기"></label>
+      <div class="side"><label class="search" aria-label="링크 검색"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="제목·메모·주소로 찾기"></label>
+   <button id="arch" type="button" aria-label="지난 집회 모아두기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></svg><span class="lbl">지난 집회 모아두기</span><span class="cnt">0</span></button></div>
   </div>
   <div id="pinned"><div class="ph"><h2>피스팀 기본 링크</h2></div><div class="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
   <div class="status" id="status">불러오는 중…</div>
@@ -160,7 +162,6 @@ main,.band:last-of-type{padding-bottom:110px}
  <p id="x-d" style="margin:0;color:var(--mute)"></p>
  <div class="dbtn"><button type="button" class="mini" data-close>취소</button><button class="danger" type="submit">삭제</button></div>
 </form></dialog>
-<button id="arch" type="button" aria-label="지난 집회 모아두기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></svg><span class="lbl">지난 집회 모아두기</span><span class="cnt">0</span></button>
 <div id="toast" role="status"></div>
 <script>
 /*! Sortable 1.15.2 - MIT | git://github.com/SortableJS/Sortable.git */
@@ -253,14 +254,14 @@ function render(){
  const rest=view==='archive'?arch:(ql?act.concat(arch):act);
  document.body.classList.toggle('archive',view==='archive');
  $('#arch .lbl').textContent=view==='archive'?'← 지금 목록으로':'지난 집회 모아두기';$('#arch .cnt').textContent=arch.length;
- $('#vh').innerHTML=view==='archive'?`<div class="vh"><h2>지난 집회</h2><p>끝난 집회의 링크를 모아 두는 곳이에요. 다시 쓰려면 ‘꺼내기’를 누르거나 카테고리를 아래 버튼으로 끌어다 놓으세요.</p></div>`:'';
+ $('#vh').innerHTML=view==='archive'?`<div class="vh"><h2>지난 집회</h2><p>끝난 집회의 링크를 모아 두는 곳이에요. 다시 쓰려면 ‘꺼내기’를 누르거나 카테고리를 위쪽 ‘← 지금 목록으로’ 버튼으로 끌어다 놓으세요.</p></div>`:'';
  const of=c=>state.links.filter(l=>l.cat===c.id&&match(l)).sort(byOrder);
  const A=l=>{if(isHtml(l))return `href="#" data-act="openhtml" data-id="${esc(l.id)}"`;const h=hrefOf(l);return h?`href="${esc(h)}" target="_blank" rel="noopener"`:''};
  $('#pinned').innerHTML=pinned.map(c=>{const ls=of(c);return `<div class="ph"><h2>${esc(c.name)}</h2>${catBtns(c,0,1)}</div>
   <div class="grid" data-cat="${esc(c.id)}">${ls.map(l=>{const [k,kc]=kindOf(l),m=meta(l);return `<div class="tile" data-lid="${esc(l.id)}"><a ${A(l)}><span class="tag ${kc}">${k}</span><strong>${esc(l.title)}</strong>${m?`<small>${esc(m)}</small>`:''}</a>${linkActs(l)}</div>`}).join('')||`<p class="empty" style="color:var(--lime)">${ql?'검색 결과가 없어요.':'아직 링크가 없어요.'}</p>`}</div>`}).join('');
  $('#cats').innerHTML=rest.map((c,i)=>{const ls=of(c);if(ql&&!ls.length)return '';const closed=!ql&&collapsed.has(c.id);
   return `<section class="cat${closed?' closed':''}" data-cid="${esc(c.id)}"><div class="ch"><h2><button data-act="tog" data-cat="${esc(c.id)}" aria-expanded="${!closed}"><span class="chev">▾</span>${esc(c.name)}<span class="n">${ls.length}개</span>${view==='main'&&c.archived?'<span class="badge">지난 집회</span>':''}</button></h2>${catBtns(c,i,rest.length)}</div>
-  <ul data-cat="${esc(c.id)}">${ls.map(l=>{const [k,kc]=kindOf(l),m=meta(l),a=A(l);return `<li class="row" data-lid="${esc(l.id)}"><span class="tag ${kc}">${k}</span><span>${a?`<a ${a}>${esc(l.title)}</a>`:esc(l.title)}${m?`<span class="note">${esc(m)}</span>`:''}</span>${linkActs(l)}</li>`}).join('')||'<li class="empty">아직 링크가 없어요. ‘+ 추가’로 넣어 보세요.</li>'}</ul></section>`}).join('')||(loaded?`<p class="empty">${ql?'검색 결과가 없어요.':view==='archive'?'아직 모아둔 집회가 없어요. 카테고리 제목을 잡고 오른쪽 아래 버튼으로 끌어다 놓거나 ‘모아두기’를 누르세요.':'아래에서 첫 카테고리를 만들어 보세요.'}</p>`:'');
+  <ul data-cat="${esc(c.id)}">${ls.map(l=>{const [k,kc]=kindOf(l),m=meta(l),a=A(l);return `<li class="row" data-lid="${esc(l.id)}"><span class="tag ${kc}">${k}</span><span>${a?`<a ${a}>${esc(l.title)}</a>`:esc(l.title)}${m?`<span class="note">${esc(m)}</span>`:''}</span>${linkActs(l)}</li>`}).join('')||'<li class="empty">아직 링크가 없어요. ‘+ 추가’로 넣어 보세요.</li>'}</ul></section>`}).join('')||(loaded?`<p class="empty">${ql?'검색 결과가 없어요.':view==='archive'?'아직 모아둔 집회가 없어요. 카테고리 제목을 잡고 검색창 아래 버튼으로 끌어다 놓거나 ‘모아두기’를 누르세요.':'아래에서 첫 카테고리를 만들어 보세요.'}</p>`:'');
  initSort(!!ql);initCatSort(!!ql);
  if(loaded)$('#status').textContent=`링크·파일 ${state.links.length}개 · 카테고리 ${state.cats.length}개 · 누구나 바로 추가·수정할 수 있어요 · 끌어서 순서 변경`;
 }
