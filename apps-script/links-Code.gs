@@ -14,7 +14,7 @@
 
 const CATS = 'categories';
 const LINKS = 'links';
-const CAT_COLS = ['id', 'name', 'order', 'pinned'];
+const CAT_COLS = ['id', 'name', 'order', 'pinned', 'archived'];
 const LINK_COLS = ['id', 'cat', 'title', 'url', 'note', 'order', 'fileId', 'fname', 'size', 'mime'];
 const MAX_BYTES = 20 * 1024 * 1024;
 const FOLDER_NAME = '피스팀 링크 모음 파일';
@@ -48,7 +48,7 @@ function viewHtml_(fileId) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-const API_FNS = { saveLink, uploadFile, replaceFile, deleteLink, saveCat, deleteCat, moveCat, reorderLinks };
+const API_FNS = { saveLink, uploadFile, replaceFile, deleteLink, saveCat, deleteCat, moveCat, reorderLinks, archiveCat, reorderCats };
 
 function doPost(e) {
   try {
@@ -88,10 +88,10 @@ function setup() {
   const c = sheet_(CATS, CAT_COLS);
   const l = sheet_(LINKS, LINK_COLS);
   if (c.getLastRow() < 2) {
-    c.getRange(2, 1, 3, 4).setValues([
-      ['base', '피스팀 기본 링크', 0, true],
-      ['jgc', '중고청 집회', 1, false],
-      ['xmas', '크리스마스', 2, false],
+    c.getRange(2, 1, 3, 5).setValues([
+      ['base', '피스팀 기본 링크', 0, true, false],
+      ['jgc', '중고청 집회', 1, false, false],
+      ['xmas', '크리스마스', 2, false, false],
     ]);
   }
   if (l.getLastRow() < 2) {
@@ -117,7 +117,7 @@ function setup() {
 /* ---------- 화면에서 부르는 함수 ---------- */
 function getAll() {
   return {
-    cats: rows_(CATS, CAT_COLS).map(r => ({ id: String(r.id), name: String(r.name), order: Number(r.order) || 0, pinned: r.pinned === true || String(r.pinned).toUpperCase() === 'TRUE' })),
+    cats: rows_(CATS, CAT_COLS).map(r => ({ id: String(r.id), name: String(r.name), order: Number(r.order) || 0, pinned: isTrue_(r.pinned), archived: isTrue_(r.archived) })),
     links: rows_(LINKS, LINK_COLS).map(r => ({
       id: String(r.id), cat: String(r.cat), title: String(r.title), url: String(r.url), note: String(r.note),
       order: Number(r.order) || 0, fileId: String(r.fileId || ''), fname: String(r.fname || ''), size: Number(r.size) || 0, mime: String(r.mime || ''),
@@ -228,6 +228,38 @@ function reorderLinks(groups) {
   });
 }
 
+// 카테고리를 '지난 집회'로 모아두기 / 꺼내기
+function archiveCat(id, flag) {
+  return locked_(() => {
+    const c = find_(CATS, CAT_COLS, id);
+    if (!c) throw new Error('카테고리를 찾을 수 없어요. 새로고침해 주세요.');
+    if (isTrue_(c.obj.pinned)) throw new Error('기본 링크는 모아둘 수 없어요.');
+    const max = rows_(CATS, CAT_COLS).reduce((m, r) => Math.max(m, Number(r.order) || 0), 0);
+    write_(CATS, CAT_COLS, Object.assign({}, c.obj, { archived: !!flag, order: max + 1 }), c.row);
+    return getAll();
+  });
+}
+
+// 끌어서 바꾼 카테고리 순서 저장
+function reorderCats(ids) {
+  return locked_(() => {
+    const sh = sheet_(CATS, CAT_COLS);
+    const rows = rows_(CATS, CAT_COLS);
+    const last = sh.getLastRow();
+    if (last < 2) return getAll();
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    const oCol = head.indexOf('order') + 1;
+    const ords = sh.getRange(2, oCol, last - 1, 1).getValues();
+    (ids || []).forEach((id, i) => {
+      const r = rows.find(x => String(x.id) === String(id));
+      if (r && !isTrue_(r.pinned)) ords[r._row - 2][0] = i + 1;
+    });
+    sh.getRange(2, oCol, last - 1, 1).setValues(ords);
+    delete MEMO[CATS];
+    return getAll();
+  });
+}
+
 function saveCat(o) {
   return locked_(() => {
     const name = clip_(o.name, 40);
@@ -243,7 +275,7 @@ function deleteCat(id) {
   return locked_(() => {
     const c = find_(CATS, CAT_COLS, id);
     if (!c) return getAll();
-    if (c.obj.pinned === true || String(c.obj.pinned).toUpperCase() === 'TRUE') throw new Error('기본 링크 카테고리는 지울 수 없어요.');
+    if (isTrue_(c.obj.pinned)) throw new Error('기본 링크 카테고리는 지울 수 없어요.');
     const all = rows_(LINKS, LINK_COLS).filter(r => String(r.cat) === String(id)).sort((a, b) => b._row - a._row);
     all.forEach(r => { del_(LINKS, LINK_COLS, r._row); if (r.fileId) { try { DriveApp.getFileById(r.fileId).setTrashed(true); } catch (e) {} } });
     del_(CATS, CAT_COLS, c.row);
@@ -253,7 +285,7 @@ function deleteCat(id) {
 
 function moveCat(id, dir) {
   return locked_(() => {
-    const rest = rows_(CATS, CAT_COLS).filter(r => !(r.pinned === true || String(r.pinned).toUpperCase() === 'TRUE'))
+    const rest = rows_(CATS, CAT_COLS).filter(r => !isTrue_(r.pinned))
       .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
     const i = rest.findIndex(r => String(r.id) === String(id)), j = i + (dir < 0 ? -1 : 1);
     if (i >= 0 && j >= 0 && j < rest.length) {
@@ -277,15 +309,25 @@ function appUrl_() {
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
 
+const HDR_OK = {};
 function sheet_(name, cols) {
   let s = ss_().getSheetByName(name);
   if (!s) {
     s = ss_().insertSheet(name);
     s.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
     s.setFrozenRows(1);
+  } else if (!HDR_OK[name]) {
+    // 새로 생긴 칸(예: archived)이 시트 머리줄에 없으면 끝에 추가
+    const n = Math.max(1, s.getLastColumn());
+    const head = s.getRange(1, 1, 1, n).getValues()[0].map(String);
+    const miss = cols.filter(c => head.indexOf(c) < 0);
+    if (miss.length) s.getRange(1, n + 1, 1, miss.length).setValues([miss]).setFontWeight('bold');
   }
+  HDR_OK[name] = true;
   return s;
 }
+
+function isTrue_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
 
 const MEMO = {};
 function rows_(name, cols) {
@@ -313,15 +355,16 @@ function find_(name, cols, id) {
 function write_(name, cols, obj, row) {
   delete MEMO[name];
   const s = sheet_(name, cols);
-  const vals = [cols.map(k => safe_(obj[k]))];
-  if (row) s.getRange(row, 1, 1, cols.length).setValues(vals);
-  else s.getRange(s.getLastRow() + 1, 1, 1, cols.length).setValues(vals);
+  const head = s.getRange(1, 1, 1, s.getLastColumn()).getValues()[0].map(String);
+  const vals = [head.map(k => (k ? safe_(obj[k]) : ''))];
+  if (row) s.getRange(row, 1, 1, head.length).setValues(vals);
+  else s.getRange(s.getLastRow() + 1, 1, 1, head.length).setValues(vals);
 }
 
 function addCat_(name, wantId) {
   const max = rows_(CATS, CAT_COLS).reduce((m, r) => Math.max(m, Number(r.order) || 0), 0);
   const id = wantId && /^[A-Za-z0-9_-]{4,40}$/.test(String(wantId)) && !find_(CATS, CAT_COLS, wantId) ? String(wantId) : 'c' + Utilities.getUuid().slice(0, 8);
-  write_(CATS, CAT_COLS, { id, name, order: max + 1, pinned: false }, null);
+  write_(CATS, CAT_COLS, { id, name, order: max + 1, pinned: false, archived: false }, null);
   return id;
 }
 

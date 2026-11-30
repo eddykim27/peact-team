@@ -93,6 +93,17 @@ dialog textarea{height:70px;padding:10px 12px;resize:vertical}
 .k-html{--tc:#f97316}.k-pdf{--tc:#e5484d}.k-img{--tc:#0ea5a4}.k-vid{--tc:#6366f1}.k-file{--tc:#7f8f89}
 .tile,.row{cursor:grab}.tile a,.row a{-webkit-user-drag:none}.drag-ghost{opacity:.35}.drag-chosen{box-shadow:0 8px 24px rgba(0,0,0,.18)}.row.drag-chosen{background:var(--card)}
 .sk{background:rgba(255,255,255,.08);border-radius:16px;min-height:128px;animation:pulse 1.2s ease-in-out infinite}.skr{height:44px;border-radius:12px;background:var(--card);margin:8px 0;animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.5}}
+#arch{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:8px;background:var(--g);color:#fff;border-radius:999px;padding:0 18px;min-height:52px;box-shadow:0 8px 24px rgba(0,40,30,.3);font-weight:700;transition:transform .15s,background .15s}
+#arch .cnt{background:var(--lime);color:var(--g);border-radius:999px;padding:1px 8px;font-size:13px;min-width:26px;text-align:center}
+.archive #arch .cnt{display:none}
+.dragcat #arch{transform:scale(1.1);outline:3px dashed var(--lime);outline-offset:4px}
+.dragcat #arch .lbl::after{content:" · 여기에 놓기"}
+#arch.over{background:var(--coral);transform:scale(1.18)}
+.ch{cursor:grab}.cat.drag-ghost{opacity:.3}
+.vh{margin-bottom:22px}.vh h2{font-size:30px}.vh p{margin:6px 0 0;color:var(--mute)}
+.badge{font:500 12px "IBM Plex Sans KR";color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+main,.band:last-of-type{padding-bottom:110px}
+.archive #addcat{display:none}
 .danger{background:var(--coral);color:#fff}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;transition:.2s;pointer-events:none;z-index:9}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -114,6 +125,7 @@ dialog textarea{height:70px;padding:10px 12px;resize:vertical}
 </section>
 <section class="band">
  <div class="wrap">
+  <div id="vh"></div>
   <div id="cats"><div class="skr"></div><div class="skr"></div><div class="skr"></div></div>
   <form class="addcat edit-only" id="addcat">
    <input id="newcat" placeholder="새 카테고리 이름 (예: 26 여름수련회)" maxlength="40" required>
@@ -148,6 +160,7 @@ dialog textarea{height:70px;padding:10px 12px;resize:vertical}
  <p id="x-d" style="margin:0;color:var(--mute)"></p>
  <div class="dbtn"><button type="button" class="mini" data-close>취소</button><button class="danger" type="submit">삭제</button></div>
 </form></dialog>
+<button id="arch" type="button" aria-label="지난 집회 모아두기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></svg><span class="lbl">지난 집회 모아두기</span><span class="cnt">0</span></button>
 <div id="toast" role="status"></div>
 <script>
 /*! Sortable 1.15.2 - MIT | git://github.com/SortableJS/Sortable.git */
@@ -195,12 +208,12 @@ function linkActs(l){return `<span class="acts">
  <button class="mini" data-act="del" data-id="${esc(l.id)}" title="삭제">삭제</button></span>`}
 function catBtns(c,i,n){return `<span class="cbtns">
  <button class="mini${c.pinned?' lime':''}" data-act="add" data-cat="${esc(c.id)}">+ 추가</button>
- ${c.pinned?'':`<button class="mini" data-act="up" data-cat="${esc(c.id)}" ${i===0?'disabled':''} aria-label="위로">↑</button>
- <button class="mini" data-act="down" data-cat="${esc(c.id)}" ${i===n-1?'disabled':''} aria-label="아래로">↓</button>`}
+ ${c.pinned?'':`<button class="mini" data-act="arch" data-cat="${esc(c.id)}">${c.archived?'꺼내기':'모아두기'}</button>`}
  <button class="mini" data-act="ren" data-cat="${esc(c.id)}">이름</button>
  ${c.pinned?'':`<button class="mini" data-act="cdel" data-cat="${esc(c.id)}">삭제</button>`}</span>`}
 
-let sorts=[],dragging=false;
+let sorts=[],dragging=false,catSort=null,catDragging=false,lastPt=null;
+let view=location.hash==='#archive'?'archive':'main';
 function initSort(disabled){
  sorts.forEach(x=>x.destroy());sorts=[];
  if(typeof Sortable==='undefined')return;
@@ -213,20 +226,42 @@ function initSort(disabled){
    }}));
  });
 }
+const overZone=()=>{if(!lastPt)return false;const r=$('#arch').getBoundingClientRect();return lastPt.x>=r.left-12&&lastPt.x<=r.right+12&&lastPt.y>=r.top-12&&lastPt.y<=r.bottom+12};
+['dragover','pointermove','touchmove','mousemove'].forEach(t=>document.addEventListener(t,e=>{if(!catDragging)return;const p=e.touches?e.touches[0]:e;if(!p||p.clientX==null)return;lastPt={x:p.clientX,y:p.clientY};$('#arch').classList.toggle('over',overZone())},{passive:true}));
+function toggleArchive(id){const c=state.cats.find(x=>x.id===id);if(!c||c.pinned)return;const to=!c.archived;
+ op('archiveCat',[id,to],()=>{c.archived=to;c.order=Math.max(0,...state.cats.map(x=>x.order||0))+1});
+ toast(to?`‘${c.name}’을(를) 지난 집회로 옮겼어요`:`‘${c.name}’을(를) 지금 목록으로 꺼냈어요`)}
+function initCatSort(disabled){
+ if(catSort){catSort.destroy();catSort=null}
+ if(typeof Sortable==='undefined')return;
+ catSort=Sortable.create($('#cats'),{draggable:'.cat',handle:'.ch',filter:'.cbtns',preventOnFilter:false,animation:150,delay:180,delayOnTouchOnly:true,ghostClass:'drag-ghost',disabled,
+  onStart:()=>{dragging=true;catDragging=true;lastPt=null;document.body.classList.add('dragcat')},
+  onEnd:ev=>{const hit=overZone();dragging=false;catDragging=false;document.body.classList.remove('dragcat');$('#arch').classList.remove('over');
+   const id=ev.item.dataset.cid;
+   if(hit){toggleArchive(id);return}
+   if(ev.oldIndex===ev.newIndex){render();return}
+   const ids=[...$('#cats').querySelectorAll('.cat[data-cid]')].map(x=>x.dataset.cid);
+   op('reorderCats',[ids],()=>{ids.forEach((cid,i)=>{const c=state.cats.find(x=>x.id===cid);if(c)c.order=i+1})});
+  }});
+}
 function render(){
  if(dragging)return;
  const ql=q.trim().toLowerCase();
  const match=l=>!ql||[l.title,l.note,l.url,l.fname].some(x=>String(x||'').toLowerCase().includes(ql));
  const byOrder=(a,b)=>(a.order||0)-(b.order||0);
- const sorted=[...state.cats].sort(byOrder),pinned=sorted.filter(c=>c.pinned),rest=sorted.filter(c=>!c.pinned);
+ const sorted=[...state.cats].sort(byOrder),pinned=sorted.filter(c=>c.pinned),arch=sorted.filter(c=>!c.pinned&&c.archived),act=sorted.filter(c=>!c.pinned&&!c.archived);
+ const rest=view==='archive'?arch:(ql?act.concat(arch):act);
+ document.body.classList.toggle('archive',view==='archive');
+ $('#arch .lbl').textContent=view==='archive'?'← 지금 목록으로':'지난 집회 모아두기';$('#arch .cnt').textContent=arch.length;
+ $('#vh').innerHTML=view==='archive'?`<div class="vh"><h2>지난 집회</h2><p>끝난 집회의 링크를 모아 두는 곳이에요. 다시 쓰려면 ‘꺼내기’를 누르거나 카테고리를 아래 버튼으로 끌어다 놓으세요.</p></div>`:'';
  const of=c=>state.links.filter(l=>l.cat===c.id&&match(l)).sort(byOrder);
  const A=l=>{if(isHtml(l))return `href="#" data-act="openhtml" data-id="${esc(l.id)}"`;const h=hrefOf(l);return h?`href="${esc(h)}" target="_blank" rel="noopener"`:''};
  $('#pinned').innerHTML=pinned.map(c=>{const ls=of(c);return `<div class="ph"><h2>${esc(c.name)}</h2>${catBtns(c,0,1)}</div>
   <div class="grid" data-cat="${esc(c.id)}">${ls.map(l=>{const [k,kc]=kindOf(l),m=meta(l);return `<div class="tile" data-lid="${esc(l.id)}"><a ${A(l)}><span class="tag ${kc}">${k}</span><strong>${esc(l.title)}</strong>${m?`<small>${esc(m)}</small>`:''}</a>${linkActs(l)}</div>`}).join('')||`<p class="empty" style="color:var(--lime)">${ql?'검색 결과가 없어요.':'아직 링크가 없어요.'}</p>`}</div>`}).join('');
  $('#cats').innerHTML=rest.map((c,i)=>{const ls=of(c);if(ql&&!ls.length)return '';const closed=!ql&&collapsed.has(c.id);
-  return `<section class="cat${closed?' closed':''}"><div class="ch"><h2><button data-act="tog" data-cat="${esc(c.id)}" aria-expanded="${!closed}"><span class="chev">▾</span>${esc(c.name)}<span class="n">${ls.length}개</span></button></h2>${catBtns(c,i,rest.length)}</div>
-  <ul data-cat="${esc(c.id)}">${ls.map(l=>{const [k,kc]=kindOf(l),m=meta(l),a=A(l);return `<li class="row" data-lid="${esc(l.id)}"><span class="tag ${kc}">${k}</span><span>${a?`<a ${a}>${esc(l.title)}</a>`:esc(l.title)}${m?`<span class="note">${esc(m)}</span>`:''}</span>${linkActs(l)}</li>`}).join('')||'<li class="empty">아직 링크가 없어요. ‘+ 추가’로 넣어 보세요.</li>'}</ul></section>`}).join('')||(loaded?`<p class="empty">${ql?'검색 결과가 없어요.':'아래에서 첫 카테고리를 만들어 보세요.'}</p>`:'');
- initSort(!!ql);
+  return `<section class="cat${closed?' closed':''}" data-cid="${esc(c.id)}"><div class="ch"><h2><button data-act="tog" data-cat="${esc(c.id)}" aria-expanded="${!closed}"><span class="chev">▾</span>${esc(c.name)}<span class="n">${ls.length}개</span>${view==='main'&&c.archived?'<span class="badge">지난 집회</span>':''}</button></h2>${catBtns(c,i,rest.length)}</div>
+  <ul data-cat="${esc(c.id)}">${ls.map(l=>{const [k,kc]=kindOf(l),m=meta(l),a=A(l);return `<li class="row" data-lid="${esc(l.id)}"><span class="tag ${kc}">${k}</span><span>${a?`<a ${a}>${esc(l.title)}</a>`:esc(l.title)}${m?`<span class="note">${esc(m)}</span>`:''}</span>${linkActs(l)}</li>`}).join('')||'<li class="empty">아직 링크가 없어요. ‘+ 추가’로 넣어 보세요.</li>'}</ul></section>`}).join('')||(loaded?`<p class="empty">${ql?'검색 결과가 없어요.':view==='archive'?'아직 모아둔 집회가 없어요. 카테고리 제목을 잡고 오른쪽 아래 버튼으로 끌어다 놓거나 ‘모아두기’를 누르세요.':'아래에서 첫 카테고리를 만들어 보세요.'}</p>`:'');
+ initSort(!!ql);initCatSort(!!ql);
  if(loaded)$('#status').textContent=`링크·파일 ${state.links.length}개 · 카테고리 ${state.cats.length}개 · 누구나 바로 추가·수정할 수 있어요 · 끌어서 순서 변경`;
 }
 
@@ -252,6 +287,7 @@ document.addEventListener('click',async e=>{
  const act=b.dataset.act,l=state.links.find(x=>x.id===b.dataset.id),c=state.cats.find(x=>x.id===b.dataset.cat);
  if(act==='openhtml'&&l){e.preventDefault();const w=window.open('','_blank');if(w)try{w.document.title='여는 중…';w.document.body.textContent='여는 중…'}catch(x){}
   try{const d=await run('fileOpen',l.fileId);const bytes=Uint8Array.from(atob(d.b64),ch=>ch.charCodeAt(0));const u=URL.createObjectURL(new Blob([bytes],{type:'text/html;charset=utf-8'}));if(w)w.location.href=u;else{const a=document.createElement('a');a.href=u;a.download=l.fname||'page.html';document.body.appendChild(a);a.click();a.remove()}}catch(err){if(w)w.close();toast(errMsg(err))}return}
+ if(act==='arch'&&c){toggleArchive(c.id);return}
  if(act==='tog'&&c){collapsed.has(c.id)?collapsed.delete(c.id):collapsed.add(c.id);lsSet('hub-collapsed',JSON.stringify([...collapsed]));render();return}
  if(act==='copy'&&l){const u=hrefOf(l)||l.url;try{await navigator.clipboard.writeText(u);toast('주소를 복사했어요')}catch(err){const t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}t.remove();toast(ok?'주소를 복사했어요':'복사하지 못했어요')}return}
  if(act==='add')openLink(null,c?.id);
@@ -264,6 +300,8 @@ document.addEventListener('click',async e=>{
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)});
 $('#f-file').addEventListener('change',()=>{const f=$('#f-file').files[0];if(f&&mode!=='replace')setMode('file');if(f&&!$('#f-title').value)$('#f-title').value=f.name.replace(/\.[^.]+$/,'')});
 $('#f-cat').addEventListener('change',()=>{$('#nc-wrap').hidden=$('#f-cat').value!=='__new'});
+$('#arch').addEventListener('click',()=>{location.hash=view==='archive'?'main':'archive';scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{view=location.hash==='#archive'?'archive':'main';render()});
 $('#q').addEventListener('input',e=>{q=e.target.value;render()});
 $('#lf').addEventListener('submit',async e=>{
  e.preventDefault();
