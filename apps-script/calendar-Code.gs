@@ -28,7 +28,9 @@ function doPost(e) {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const fn = API_FNS[body.fn];
     if (!fn) throw new Error('알 수 없는 요청이에요.');
-    return json_({ ok: true, data: fn.apply(null, body.args || []) });
+    const data = fn.apply(null, body.args || []);
+    clearCache_();
+    return json_({ ok: true, data: data });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err).replace(/^Exception:\s*/, '') });
   }
@@ -37,7 +39,15 @@ function doPost(e) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'all') {
-    try { return json_({ ok: true, data: getData() }); }
+    try {
+      let text = cachedJson_();
+      if (!text) {
+        try { autoSetup_(); } catch (err) { console.log(err); }
+        text = JSON.stringify({ ok: true, data: getData() });
+        putCache_(text);
+      }
+      return ContentService.createTextOutput(text).setMimeType(ContentService.MimeType.JSON);
+    }
     catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
   }
   // 예전 주소(…/exec)로 열면 기존 화면도 그대로 보여 줌
@@ -59,11 +69,46 @@ function onEdit(e) {
   try {
     if (e && e.range && e.range.getSheet().getName() === TAB_EV && e.range.getLastRow() > 1) autoSetup_();
   } catch (err) { console.log(err); }
+  clearCache_();
+}
+
+/* ---------- 빠른 응답용 캐시 ----------
+   시트를 매번 읽지 않고 60초 동안 결과를 저장해 둠.
+   페이지에서 저장하거나 시트를 직접 고치면 바로 지움. */
+const CACHE_SEC = 60, CACHE_PART = 90000;
+function clearCache_() {
+  try {
+    const c = CacheService.getScriptCache();
+    const n = parseInt(c.get('data_n') || '0', 10);
+    const keys = ['data_n']; for (let i = 0; i < n; i++) keys.push('data_' + i);
+    c.removeAll(keys);
+  } catch (err) { console.log(err); }
+}
+function cachedJson_() {
+  try {
+    const c = CacheService.getScriptCache();
+    const n = parseInt(c.get('data_n') || '0', 10);
+    if (!n) return null;
+    const keys = []; for (let i = 0; i < n; i++) keys.push('data_' + i);
+    const got = c.getAll(keys);
+    let out = '';
+    for (const k of keys) { if (got[k] == null) return null; out += got[k]; }
+    return out;
+  } catch (err) { return null; }
+}
+function putCache_(text) {
+  try {
+    const parts = {};
+    let n = 0;
+    for (let i = 0; i < text.length; i += CACHE_PART) parts['data_' + (n++)] = text.slice(i, i + CACHE_PART);
+    if (n > 60) return; // 너무 크면 저장하지 않음
+    parts['data_n'] = String(n);
+    CacheService.getScriptCache().putAll(parts, CACHE_SEC);
+  } catch (err) { console.log(err); }
 }
 
 /* 화면이 30초마다 호출 */
 function getData() {
-  try { autoSetup_(); } catch (err) { console.log(err); }
   const ck = ss_().getSheetByName(TAB_CK);
   let done = [];
   if (ck && ck.getLastRow() > 1) {
