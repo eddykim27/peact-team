@@ -599,7 +599,8 @@
     const idx = Object.keys(staffMeta).indexOf(memId);
     const [bg, ink] = AVATAR[(idx < 0 ? 0 : idx) % AVATAR.length];
     const name = staffMeta[memId]?.name || '';
-    const ch = name.length >= 3 ? name.slice(1, 2) : name.slice(0, 1);
+    const base = name.trim().split(/\s+/)[0];
+    const ch = base.length >= 3 ? base.slice(1, 2) : base.slice(0, 1);
     return `<span class="avatar" style="--av-bg:${bg};--av-ink:${ink}" aria-hidden="true">${esc(ch)}</span>`;
   }
 
@@ -735,7 +736,7 @@
     const { attended, late, lateMin } = tally(currentMemberId, currentYear, currentMonth, memData);
 
     document.getElementById('calendar-view-headline').innerHTML =
-      `${avatar(currentMemberId)}<div><h2>${esc(meta.name)} 간사</h2><p>${currentYear}년 ${currentMonth}월 기록</p></div>`;
+      `${avatar(currentMemberId)}<div><h2>${esc(/목사님/.test(meta.name) ? meta.name : meta.name + ' 간사')}</h2><p>${currentYear}년 ${currentMonth}월 기록</p></div>`;
     document.getElementById('calendar-chips').innerHTML =
       `<span class="chip">${icon('login')}출근 <span class="num">${attended}</span>일</span>` +
       `<span class="chip ${late > 0 ? 'bad' : ''}">${icon('alert')}지각 <span class="num">${late}</span>회</span>` +

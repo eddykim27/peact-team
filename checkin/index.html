@@ -124,7 +124,10 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
     del(k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
-  const initial = n => n.length >= 3 ? n.slice(1, 2) : n.slice(0, 1);
+  const baseName = n => String(n).trim().split(/\s+/)[0];
+  const initial = n => { const b = baseName(n); return b.length >= 3 ? b.slice(1, 2) : b.slice(0, 1); };
+  // 이름에 '목사님'이 있으면 '간사님'을 붙이지 않습니다
+  const honor = n => /목사님/.test(n) ? n : n + ' 간사님';
 
   /* QR 주소의 k 값을 기억 */
   const urlKey = new URLSearchParams(location.search).get('k');
@@ -197,7 +200,7 @@
     $('who-card').hidden = !valid;
     $('actions').hidden = !valid;
     $('pick-card').hidden = !!valid;
-    if (valid) { $('who-name').textContent = name + ' 간사님'; $('who-avatar').textContent = initial(name); }
+    if (valid) { $('who-name').textContent = honor(name); $('who-avatar').textContent = initial(name); }
     $('result').innerHTML = '';
     if (!KEY) showResult('bad', '사무실 QR코드로 열어주세요', '사무실에 붙어 있는 QR코드를 찍으면 체크할 수 있어요.');
     else if (!WEB_APP_URL) showResult('info', '아직 연결 준비 중이에요', '관리자가 시트 연결을 마치면 바로 쓸 수 있어요.');
@@ -225,7 +228,7 @@
       const q = new URLSearchParams({ name, action, k: KEY });
       if (loc) { q.set('lat', loc.lat); q.set('lng', loc.lng); q.set('acc', loc.acc); }
       const res = await jsonp(`${WEB_APP_URL}?${q}`, cb => `callback=${cb}`);
-      if (res && res.ok) showResult(res.kept ? 'info' : 'ok', res.message, res.kept ? '처음 찍은 출근 시간이 그대로 남아요.' : `${name} 간사님 · 시트에 저장됐어요`);
+      if (res && res.ok) showResult(res.kept ? 'info' : 'ok', res.message, res.kept ? '처음 찍은 출근 시간이 그대로 남아요.' : `${honor(name)} · 시트에 저장됐어요`);
       else showResult('bad', (res && res.message) || '기록하지 못했어요', '잠시 후 다시 눌러주세요. 계속 안 되면 관리자에게 알려주세요.');
     } catch (e) {
       showResult('bad', '연결이 안 돼요', '인터넷 연결을 확인하고 다시 눌러주세요.');
