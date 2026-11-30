@@ -265,7 +265,7 @@ function parse(d){S.url=d.url;document.getElementById("sheetLink").href=d.url;
 let busyLoad=false;
 async function load(){if(busyLoad||S.saving)return;busyLoad=true;
   try{const d=await run("getData");if(!S.saving){parse(d);saveCache(d);render()}}
-  catch(e){S.err=e&&e.message||String(e);showStatus()}
+  catch(e){S.err=(e&&e.message==="Failed to fetch")?"시트 서버에 연결하지 못했어요. Apps Script 배포의 액세스 권한이 '모든 사용자'인지, 새 버전으로 배포했는지 확인해 주세요.":(e&&e.message||String(e));showStatus();if(!S.loaded)render()}
   finally{busyLoad=false;setSync();showStatus()}}
 function setSync(){const el=document.getElementById("sync");if(S.saving){el.textContent="저장 중…";return}
   if(!S.updatedAt){el.textContent="시트 불러오는 중…";return}
