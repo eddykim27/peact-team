@@ -69,6 +69,7 @@
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
   body {
     font-family: var(--f-body); color: var(--ink); line-height: 1.5; min-height: 100vh;
     background:
@@ -249,6 +250,22 @@
   .cal-memo-block { font-size: 11px; color: var(--memo); background: var(--memo-bg); padding: 3px 7px; border-radius: 8px; word-break: break-all; font-weight: 500; display: flex; gap: 4px; align-items: flex-start; }
   .cal-memo-block .ico { margin-top: 3px; font-size: 10px; }
 
+  .cal-cell.can-edit { cursor: pointer; }
+  .cal-cell.can-edit:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+  .cal-hint { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
+  .memo-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(20, 22, 32, .45); }
+  .memo-box { width: min(420px, 100%); background: var(--surface); color: var(--ink); border-radius: 24px; padding: 22px; box-shadow: var(--shadow-lift); display: flex; flex-direction: column; gap: 14px; animation: rise .3s cubic-bezier(.2,.8,.2,1) both; }
+  .memo-box h3 { font-family: var(--f-display); font-weight: 400; font-size: 22px; }
+  .memo-box p { font-size: 13px; color: var(--ink-3); }
+  .memo-box textarea { width: 100%; min-height: 96px; resize: vertical; border: 1px solid var(--line); border-radius: 14px; padding: 12px; font: inherit; font-size: 15px; background: var(--surface-2); color: var(--ink); }
+  .memo-box textarea:focus { outline: 2px solid var(--accent-2); border-color: transparent; }
+  .memo-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .memo-actions button { border: 1px solid var(--line); background: var(--surface-2); padding: 9px 16px; border-radius: 999px; cursor: pointer; font-size: 14px; font-weight: 500; }
+  .memo-actions .primary { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #fff; border-color: transparent; }
+  .memo-actions .danger { color: var(--late); margin-right: auto; }
+  .memo-actions button[disabled] { opacity: .5; cursor: wait; }
+  .memo-status { font-size: 13px; min-height: 1.2em; }
+  .memo-status.err { color: var(--late); }
   .legend { display: flex; flex-wrap: wrap; gap: 8px; }
   .legend .status { margin: 0; font-weight: 500; font-size: 12px; padding: 5px 11px; }
 
@@ -325,8 +342,22 @@
       </div>
       <div class="cal-scroll"><div class="calendar-grid" id="core-calendar-grid"></div></div>
       <div class="legend" id="legend"></div>
+      <div class="cal-hint"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>날짜를 누르면 그날 메모를 쓰거나 고칠 수 있어요</div>
     </div>
   </section>
+</div>
+
+<div class="memo-modal" id="memo-modal" hidden role="dialog" aria-modal="true" aria-labelledby="memo-title">
+  <form class="memo-box" id="memo-form">
+    <div><h3 id="memo-title">메모</h3><p id="memo-sub">시트의 출퇴근기록 메모 칸에 저장돼요. 메모가 있는 날은 정상출근으로 처리돼요.</p></div>
+    <textarea id="memo-text" maxlength="200" placeholder="예: 병원 다녀옴, 외부 미팅"></textarea>
+    <div class="memo-status" id="memo-status"></div>
+    <div class="memo-actions">
+      <button type="button" class="danger" id="memo-delete">메모 지우기</button>
+      <button type="button" id="memo-cancel">취소</button>
+      <button type="submit" class="primary" id="memo-save">저장</button>
+    </div>
+  </form>
 </div>
 
 <script>
@@ -811,9 +842,78 @@
       }
 
       cell.innerHTML = numHtml + timeHtml + memoHtml + statusHtml;
+      if (!(isBeforeHire || isAfterResign)) {
+        cell.classList.add('can-edit');
+        cell.tabIndex = 0;
+        cell.setAttribute('role', 'button');
+        cell.setAttribute('aria-label', `${currentMonth}월 ${day}일 메모 쓰기`);
+        const d = day;
+        cell.onclick = () => openMemo(currentMemberId, currentYear, currentMonth, d);
+        cell.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMemo(currentMemberId, currentYear, currentMonth, d); } };
+      }
       grid.appendChild(cell);
     }
   }
+
+  /* ================= 메모 쓰기 (Apps Script로 시트에 저장) ================= */
+  const MEMO_URL = 'https://script.google.com/macros/s/AKfycbwH2eqe8OOLnLBAIwtqWufrWbfQ04bokecHFaPESUmVm9SPYk9RUk4zbff-_ZztBUXoKQ/exec';
+  const MEMO_KEY = 'fia-2026';
+  let memoTarget = null;
+  let memoSeq = 0;
+  function memoJsonp(params) {
+    return new Promise((resolve, reject) => {
+      const cb = '__fiaMemo' + (++memoSeq) + Date.now();
+      const sc = document.createElement('script');
+      const timer = setTimeout(() => { done(); reject(new Error('timeout')); }, 20000);
+      function done() { clearTimeout(timer); delete window[cb]; sc.remove(); }
+      window[cb] = data => { done(); resolve(data); };
+      sc.onerror = () => { done(); reject(new Error('network')); };
+      sc.src = MEMO_URL + '?' + new URLSearchParams({ ...params, callback: cb });
+      document.head.appendChild(sc);
+    });
+  }
+  function openMemo(memId, y, m, d) {
+    const meta = staffMeta[memId];
+    if (!meta) return;
+    const rec = ((attendanceDatabase[`${y}-${m}`] || {})[memId] || {})[d];
+    memoTarget = { name: meta.name, y, m, d };
+    document.getElementById('memo-title').textContent = `${meta.name} · ${m}월 ${d}일`;
+    document.getElementById('memo-text').value = rec?.memo || '';
+    document.getElementById('memo-delete').hidden = !rec?.memo;
+    const st = document.getElementById('memo-status'); st.textContent = ''; st.className = 'memo-status';
+    document.getElementById('memo-modal').hidden = false;
+    setTimeout(() => document.getElementById('memo-text').focus(), 30);
+  }
+  function closeMemo() { document.getElementById('memo-modal').hidden = true; memoTarget = null; }
+  function applyMemoLocally(t, memo) {
+    if (!Array.isArray(raw.log)) return;
+    const row = raw.log.slice(1).find(r => +r[0] === t.y && +r[1] === t.m && +r[2] === t.d && clean(r[3]) === t.name);
+    if (row) { while (row.length < 8) row.push(''); row[7] = memo; }
+    else if (memo) raw.log.push([String(t.y), String(t.m), String(t.d), t.name, '', '', '', memo]);
+    scheduleRender();
+  }
+  async function saveMemo(memo) {
+    if (!memoTarget) return;
+    const t = memoTarget;
+    const btns = ['memo-save', 'memo-delete', 'memo-cancel'].map(id => document.getElementById(id));
+    const st = document.getElementById('memo-status');
+    btns.forEach(b => b.disabled = true);
+    st.className = 'memo-status'; st.textContent = '저장하는 중이에요…';
+    try {
+      const res = await memoJsonp({ action: 'memo', k: MEMO_KEY, name: t.name, y: t.y, m: t.m, d: t.d, memo });
+      if (res && res.ok) { applyMemoLocally(t, memo); closeMemo(); }
+      else { st.className = 'memo-status err'; st.textContent = (res && res.message) || '저장하지 못했어요. 잠시 후 다시 해주세요.'; }
+    } catch (e) {
+      st.className = 'memo-status err'; st.textContent = '연결이 안 돼요. 인터넷 연결을 확인하고 다시 해주세요.';
+    } finally {
+      btns.forEach(b => b.disabled = false);
+    }
+  }
+  document.getElementById('memo-form').addEventListener('submit', e => { e.preventDefault(); saveMemo(document.getElementById('memo-text').value.trim()); });
+  document.getElementById('memo-delete').onclick = () => saveMemo('');
+  document.getElementById('memo-cancel').onclick = closeMemo;
+  document.getElementById('memo-modal').addEventListener('click', e => { if (e.target.id === 'memo-modal') closeMemo(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('memo-modal').hidden) closeMemo(); });
 
   function openTab(tabId) {
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));

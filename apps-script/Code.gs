@@ -41,6 +41,7 @@ function doGet(e) {
 
 function handle_(p) {
   if (p.ping) return { ok: true, message: 'pong' };
+  if (p.action === 'memo') return saveMemo_(p);
   if (String(p.k || '') !== SECRET) return { ok: false, code: 'key', message: '사무실 QR코드로 다시 열어주세요.' };
 
   const name = String(p.name || '').trim();
@@ -102,6 +103,38 @@ function handle_(p) {
   }
 }
 
+// ---------- 대시보드에서 메모 저장 ----------
+// 대시보드 달력에서 날짜를 눌러 쓴 메모를 '출퇴근기록'의 메모 칸(H열)에 적습니다.
+// 그날 줄이 없으면 메모만 있는 새 줄을 만들고, 빈 메모를 보내면 메모를 지웁니다.
+function saveMemo_(p) {
+  if (String(p.k || '') !== SECRET) return { ok: false, code: 'key', message: '저장 권한이 없어요.' };
+  const name = String(p.name || '').trim();
+  const y = parseInt(p.y, 10), m = parseInt(p.m, 10), d = parseInt(p.d, 10);
+  const memo = String(p.memo || '').trim().slice(0, 200);
+  if (!name || !y || !m || !d) return { ok: false, message: '이름과 날짜가 필요해요.' };
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!memberNames_(ss).includes(name)) return { ok: false, message: '기본정보에 없는 이름이에요: ' + name };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = ss.getSheetByName(TAB_LOG);
+    const row = findRow_(sh, [y, m, d], name);
+    if (row) {
+      sh.getRange(row, 8).setValue(memo);
+    } else if (memo) {
+      const r = sh.getLastRow() + 1;
+      sh.getRange(r, 1, 1, 4).setValues([[y, m, d, name]]);
+      sh.getRange(r, 8).setValue(memo);
+    }
+    audit_(ss, name, 'memo', memo ? '메모 저장: ' + memo : '메모 삭제', NaN, NaN, NaN, null);
+    return { ok: true, memo: memo, message: memo ? '메모를 저장했어요.' : '메모를 지웠어요.' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 // ---------- 도우미 ----------
 function ymd_(d) {
   return [Number(Utilities.formatDate(d, TZ, 'yyyy')), Number(Utilities.formatDate(d, TZ, 'M')), Number(Utilities.formatDate(d, TZ, 'd'))];
@@ -145,7 +178,7 @@ function audit_(ss, name, action, result, lat, lng, acc, dist) {
     sh.setFrozenRows(1);
   }
   sh.appendRow([
-    Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), name, action === 'in' ? '출근' : '퇴근', result,
+    Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), name, action === 'in' ? '출근' : action === 'out' ? '퇴근' : '메모', result,
     isNaN(lat) ? '' : lat, isNaN(lng) ? '' : lng, isNaN(acc) ? '' : Math.round(acc), dist === null ? '' : Math.round(dist)
   ]);
 }
