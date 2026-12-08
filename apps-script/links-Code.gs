@@ -21,38 +21,23 @@ const FOLDER_NAME = '피스팀 링크 모음 파일';
 
 /* ---------- 웹앱 ---------- */
 function doGet(e) {
-  const p = (e && e.parameter) || {};
-  // Netlify 페이지에서 부르는 API
-  if (p.action === 'all') return allJson_();
-  if (p.action === 'file') {
-    try { return json_({ ok: true, data: fileData_(String(p.id || '')) }); }
-    catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
-  }
-  const view = p.view;
-  if (view) return viewHtml_(String(view));
-  const t = HtmlService.createTemplateFromFile('Index');
-  // 목록을 페이지에 같이 담아 보내서 열리자마자 바로 보이게
-  t.boot = JSON.stringify(getAll()).replace(/</g, '\\u003c');
-  return t.evaluate()
-    .setTitle('피스팀 링크 모음')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  // 링크 모음은 Netlify 페이지에서만 열어요. (목록·파일은 비밀번호가 있어야 doPost로 받을 수 있어요)
+  return HtmlService.createHtmlOutput(
+    '<p style="font-family:sans-serif;font-size:16px;padding:24px">링크 모음은 <a href="https://fialinks.netlify.app" target="_top">fialinks.netlify.app</a> 에서 열어 주세요.</p>'
+  ).setTitle('피스팀 링크 모음');
 }
 
-// 올린 HTML 파일을 페이지로 열어 줌 (이 목록에 등록된 파일만)
-function viewHtml_(fileId) {
-  const row = rows_(LINKS, LINK_COLS).find(r => r.fileId === fileId);
-  if (!row) return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">파일을 찾을 수 없어요.</p>');
-  const text = DriveApp.getFileById(fileId).getBlob().getDataAsString('UTF-8');
-  return HtmlService.createHtmlOutput(text)
-    .setTitle(String(row.title || row.fname || 'HTML'))
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-}
 
 const API_FNS = { saveLink, uploadFile, replaceFile, deleteLink, saveCat, deleteCat, moveCat, reorderLinks, archiveCat, reorderCats };
 
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (body.fn === 'ping') return json_({ ok: true }); // 비밀번호 입력하는 동안 미리 깨우기
+    if (!checkPw_(body.pw)) return json_({ ok: false, code: 'pw', error: '비밀번호가 맞지 않아요.' });
+    if (body.fn === 'getAll') return allJson_();
+    if (body.fn === 'fileOpen') return json_({ ok: true, data: fileData_(String((body.args || [])[0] || '')) });
+    if (body.fn === 'changePw') return json_({ ok: true, data: changePw_(body.pw, (body.args || [])[0]) });
     const fn = API_FNS[body.fn];
     if (!fn) throw new Error('알 수 없는 요청이에요.');
     return json_({ ok: true, data: fn.apply(null, body.args || []) });
@@ -68,6 +53,19 @@ function allJson_() {
   const text = hit || JSON.stringify({ ok: true, data: getAll() });
   if (!hit && text.length < 90000) { try { c.put('ALL_JSON', text, 21600); } catch (e) {} }
   return ContentService.createTextOutput(text).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------- 비밀번호 ---------- */
+// 초기 비밀번호 0210. Apps Script [프로젝트 설정 → 스크립트 속성]의 PASSWORD 로도 바꿀 수 있어요.
+const DEFAULT_PW = '0210';
+function currentPw_() { return PropertiesService.getScriptProperties().getProperty('PASSWORD') || DEFAULT_PW; }
+function checkPw_(pw) { return typeof pw === 'string' && pw.length > 0 && pw === currentPw_(); }
+function changePw_(oldPw, newPw) {
+  if (!checkPw_(oldPw)) throw new Error('지금 비밀번호가 맞지 않아요.');
+  const n = String(newPw || '').trim();
+  if (n.length < 4 || n.length > 40) throw new Error('새 비밀번호는 4~40자로 정해 주세요.');
+  PropertiesService.getScriptProperties().setProperty('PASSWORD', n);
+  return true;
 }
 
 function json_(o) {

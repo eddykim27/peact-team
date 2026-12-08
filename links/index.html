@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<script>window.__boot=fetch("https://script.google.com/macros/s/AKfycbyEHFq_knd0xfpPq_z5-Voy71KdG1xKgc5HedPMrogbBU12Z7xytbKp4TkZ8H532-ct/exec?action=all",{credentials:"omit"}).then(r=>r.json()).catch(()=>null);</script>
+<script>try{localStorage.removeItem("hub-cache")}catch(e){}fetch("https://script.google.com/macros/s/AKfycbyEHFq_knd0xfpPq_z5-Voy71KdG1xKgc5HedPMrogbBU12Z7xytbKp4TkZ8H532-ct/exec",{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=utf-8"},body:'{"fn":"ping"}'}).catch(()=>{});</script>
 <title>피스팀 링크 모음</title>
 <base target="_blank">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -105,6 +105,14 @@ dialog textarea{height:70px;padding:10px 12px;resize:vertical}
 .vh{margin-bottom:22px}.vh h2{font-size:30px}.vh p{margin:6px 0 0;color:var(--mute)}
 .badge{font:500 12px "IBM Plex Sans KR";color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
 .archive #addcat{display:none}
+#lock{position:fixed;inset:0;z-index:20;background:var(--g);display:grid;place-items:center;padding:24px}
+#lock form{width:min(340px,100%);display:grid;gap:14px;justify-items:center;text-align:center;color:#fff}
+#lock h1{font-size:30px}#lock p{margin:0;color:var(--lime);opacity:.85}
+#lock input{width:100%;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;text-align:center;font-size:24px;letter-spacing:.3em}
+#lock button{width:100%;min-height:52px;font-size:17px;font-weight:700}
+#lock .lockerr{color:#ffb4a8;min-height:1.5em;font-size:15px;opacity:1}
+.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.unlocked #lock{display:none}
 .danger{background:var(--coral);color:#fff}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;transition:.2s;pointer-events:none;z-index:9}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -114,6 +122,14 @@ dialog textarea{height:70px;padding:10px 12px;resize:vertical}
 </style>
 </head>
 <body>
+<div id="lock"><form id="lockf" autocomplete="off">
+ <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#e6f5c8" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="#e6f5c8"/></svg>
+ <h1>피스팀 링크 모음</h1>
+ <p>비밀번호를 입력해 주세요.</p>
+ <input id="lockpw" type="password" inputmode="numeric" autocomplete="off" aria-label="비밀번호" required>
+ <button class="lime" type="submit" id="lockbtn">들어가기</button>
+ <p class="lockerr" id="lockerr" role="alert"></p>
+</form></div>
 <section class="band top">
  <div class="wrap">
   <div class="head">
@@ -133,7 +149,7 @@ dialog textarea{height:70px;padding:10px 12px;resize:vertical}
    <input id="newcat" placeholder="새 카테고리 이름 (예: 26 여름수련회)" maxlength="40" required>
    <button class="green" type="submit">+ 카테고리 추가</button>
   </form>
-  <p class="hint">개인 파일 말고, 두 명 이상 함께 보는 링크만 올려 주세요. 각 링크의 열람 권한은 원래 파일 설정을 따릅니다.</p>
+  <p class="hint"><button type="button" class="mini" id="pwBtn">비밀번호 바꾸기</button> <button type="button" class="mini" id="lockBtn">잠그기</button><br>개인 파일 말고, 두 명 이상 함께 보는 링크만 올려 주세요. 각 링크의 열람 권한은 원래 파일 설정을 따릅니다.</p>
  </div>
 </section>
 
@@ -157,6 +173,14 @@ dialog textarea{height:70px;padding:10px 12px;resize:vertical}
  <div class="dbtn"><button type="button" class="mini" data-close>취소</button><button class="green" type="submit">저장</button></div>
 </form></dialog>
 
+<dialog id="pdlg"><form id="pf">
+ <h2>비밀번호 바꾸기</h2>
+ <label>새 비밀번호 (4자 이상)<input id="p1" type="password" minlength="4" maxlength="40" required autocomplete="new-password"></label>
+ <label>한 번 더<input id="p2" type="password" minlength="4" maxlength="40" required autocomplete="new-password"></label>
+ <p class="fhint" style="margin:0">바꾸면 팀원 모두 새 비밀번호로 들어와야 해요.</p>
+ <div class="dbtn"><button type="button" class="mini" data-close>취소</button><button class="green" type="submit">바꾸기</button></div>
+</form></dialog>
+
 <dialog id="xdlg"><form id="xf">
  <h2 id="x-t">삭제할까요?</h2>
  <p id="x-d" style="margin:0;color:var(--mute)"></p>
@@ -175,13 +199,14 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 // 구글 시트 저장소 (Apps Script 웹앱 주소)
 const API='https://script.google.com/macros/s/AKfycbyEHFq_knd0xfpPq_z5-Voy71KdG1xKgc5HedPMrogbBU12Z7xytbKp4TkZ8H532-ct/exec';
-async function call(res){let j;try{j=await res.json()}catch(e){throw new Error('저장소 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.')}if(!j||!j.ok)throw new Error((j&&j.error)||'요청에 실패했어요.');return j.data}
+let PW='';
+async function call(res){let j;try{j=await res.json()}catch(e){throw new Error('저장소 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.')}if(j&&j.code==='pw'){const e=new Error(j.error||'비밀번호가 맞지 않아요.');e.pw=true;throw e}if(!j||!j.ok)throw new Error((j&&j.error)||'요청에 실패했어요.');return j.data}
 async function run(fn,...args){
- if(fn==='fileOpen')return call(await fetch(API+'?action=file&id='+encodeURIComponent(args[0]),{credentials:'omit'}));
- if(fn==='getAll')return call(await fetch(API+'?action=all&t='+Date.now(),{credentials:'omit'}));
- return call(await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})}));
+ if(!PW){const e=new Error('비밀번호를 입력해 주세요.');e.pw=true;throw e}
+ try{return await call(await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args,pw:PW})}))}
+ catch(e){if(e.pw&&document.body.classList.contains('unlocked'))lockNow('비밀번호가 바뀌었어요. 다시 입력해 주세요.');throw e}
 }
-const saveCache=()=>{try{localStorage.setItem('hub-cache',JSON.stringify(state))}catch(e){}};
+const saveCache=()=>{};
 const KINDS=[[/docs\.google\.com\/spreadsheets/,'시트','k-sheet'],[/docs\.google\.com\/document/,'문서','k-doc'],[/docs\.google\.com\/presentation/,'슬라이드','k-slide'],[/docs\.google\.com\/forms|forms\.gle/,'설문','k-form'],[/drive\.google\.com/,'드라이브','k-drive'],[/figma\.com/,'피그마','k-figma'],[/claude\.ai/,'대시보드','k-claude'],[/notion\.(so|site)/,'노션','k-notion'],[/youtube\.com|youtu\.be/,'유튜브','k-yt'],[/canva\.com/,'캔바','k-canva']];
 const kind=u=>{for(const [r,l,c] of KINDS) if(r.test(u||'')) return [l,c]; return ['링크','k-link']};
 const isHtml=l=>l.fileId&&/\.html?$/i.test(l.fname||'');
@@ -266,7 +291,7 @@ function render(){
  if(loaded)$('#status').textContent=`링크·파일 ${state.links.length}개 · 카테고리 ${state.cats.length}개 · 누구나 바로 추가·수정할 수 있어요 · 끌어서 순서 변경`;
 }
 
-async function refresh(){if(pending||dragging||document.hidden||document.querySelector('dialog[open]'))return;try{const r=await run('getAll');if(pending||dragging)return;state=r;loaded=true;saveCache();render()}catch(e){if(!loaded)$('#status').textContent='목록을 불러오지 못했어요. 새로고침해 주세요.'}}
+async function refresh(){if(!PW||pending||dragging||document.hidden||document.querySelector('dialog[open]'))return;try{const r=await run('getAll');if(pending||dragging)return;state=r;loaded=true;saveCache();render()}catch(e){if(!loaded)$('#status').textContent='목록을 불러오지 못했어요. 새로고침해 주세요.'}}
 
 function fillCats(sel){
  const s=$('#f-cat');s.innerHTML=[...state.cats].sort((a,b)=>(a.order||0)-(b.order||0)).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'<option value="__new">+ 새 카테고리 만들기</option>';
@@ -343,9 +368,20 @@ $('#xf').addEventListener('submit',e=>{e.preventDefault();$('#xdlg').close();if(
 $('#addcat').addEventListener('submit',e=>{e.preventDefault();const n=$('#newcat').value.trim();if(!n)return;const id=nid();$('#newcat').value='';toast(`‘${n}’ 카테고리를 만들었어요`);op('saveCat',[{id,name:n}],()=>{state.cats.push({id,name:n,order:Math.max(0,...state.cats.map(c=>c.order||0))+1,pinned:false})})});
 document.addEventListener('visibilitychange',refresh);
 setInterval(refresh,20000);
-try{const c=JSON.parse(lsGet('hub-cache')||'null');if(c&&Array.isArray(c.cats)){state=c;loaded=true;render()}}catch(e){}
-(async()=>{let j=null;try{j=await window.__boot}catch(e){}
- if(j&&j.ok&&j.data&&Array.isArray(j.data.cats)){if(!pending&&!dragging){state=j.data;loaded=true;saveCache();render()}}else refresh()})();
+function lockNow(msg){PW='';state={cats:[],links:[],appUrl:''};loaded=false;document.body.classList.remove('unlocked');document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#pinned').innerHTML='';$('#cats').innerHTML='';$('#lockerr').textContent=msg||'';$('#lockpw').value='';setTimeout(()=>$('#lockpw').focus(),50)}
+$('#lockf').addEventListener('submit',async e=>{
+ e.preventDefault();const v=$('#lockpw').value.trim();if(!v)return;
+ const btn=$('#lockbtn');btn.disabled=true;btn.textContent='확인 중…';$('#lockerr').textContent='';
+ PW=v;
+ try{const r=await run('getAll');state=r;loaded=true;document.body.classList.add('unlocked');render();}
+ catch(err){PW='';$('#lockerr').textContent=err.pw?'비밀번호가 맞지 않아요.':errMsg(err);const f=$('#lockf');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');$('#lockpw').select()}
+ finally{btn.disabled=false;btn.textContent='들어가기'}
+});
+$('#lockBtn').addEventListener('click',()=>lockNow(''));
+$('#pwBtn').addEventListener('click',()=>{$('#p1').value='';$('#p2').value='';$('#pdlg').showModal();$('#p1').focus()});
+$('#pf').addEventListener('submit',async e=>{e.preventDefault();const a=$('#p1').value.trim(),b=$('#p2').value.trim();if(a!==b){toast('두 칸이 서로 달라요');return}
+ try{await run('changePw',a);PW=a;$('#pdlg').close();toast('비밀번호를 바꿨어요. 팀원에게 새 비밀번호를 알려 주세요.')}catch(err){toast(errMsg(err))}});
+$('#lockpw').focus();
 }
 </script>
 </body>
