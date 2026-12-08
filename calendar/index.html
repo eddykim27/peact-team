@@ -278,19 +278,29 @@ function toast(msg){const t=document.createElement("div");t.className="toast";t.
 const errText=e=>(e&&e.message||"저장하지 못했어요.").replace(/^Exception:\s*/,"");
 
 /* ---------- actions ---------- */
+/* 저장이 끝나면 화면은 이미 바뀌어 있으니, 시트 새로 읽기는 뒤에서 조용히 */
+let refreshTimer=null;
+function refreshSoon(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{if(S.saving)refreshSoon();else load()},1500)}
 async function toggleTask(t,box){const prev=t.done;t.done=box.checked;render();
   try{await write("setDone",t.id,t.done)}catch(e){t.done=prev;render();toast(errText(e))}}
 async function saveTask(t,f){
   if(!t&&f.elements["scope"]&&f.elements["scope"].value==="all"){const c={phase:f.elements["phase"].value,title:f.elements["title"].value.trim(),desc:f.elements["desc"].value.trim(),role:f.elements["role"].value,off:f.elements["off"].value};
     if(!c.title){toast("업무 이름을 적어 주세요.");return}
-    try{const n=await write("addCommonTask",c);S.editing=null;toast(`모든 집회 공통 업무로 추가했어요. 체크리스트가 있는 집회 ${n}곳에 들어갔어요.`);await load()}catch(e){toast(errText(e))}return}
+    try{const n=await write("addCommonTask",c);S.editing=null;toast(`모든 집회 공통 업무로 추가했어요. 체크리스트가 있는 집회 ${n}곳에 들어갔어요.`);load()}catch(e){toast(errText(e))}return}
   const v={id:t?t.id:"",ev:f.dataset.ev,phase:f.elements["phase"].value,title:f.elements["title"].value.trim(),who:f.elements["who"].value.trim(),due:f.elements["due"].value,memo:f.elements["memo"].value.trim(),desc:f.elements["desc"].value.trim()};
   if(!v.title){toast("업무 이름을 적어 주세요.");return}
-  try{await write("saveTask",v);S.editing=null;toast("시트에 저장했어요.");await load()}catch(e){toast(errText(e))}}
+  // 화면을 먼저 바꾸고, 시트 저장은 뒤에서
+  let undo;
+  if(t){const prev={...t};Object.assign(t,{phase:v.phase,title:v.title,who:v.who,due:pd(v.due),memo:v.memo,desc:v.desc});undo=()=>Object.assign(t,prev)}
+  else{const tmp={id:"tmp-"+Date.now(),ev:v.ev,phase:v.phase,title:v.title,who:v.who,due:pd(v.due),done:false,memo:v.memo,desc:v.desc,pending:true};S.tasks.push(tmp);undo=()=>{S.tasks=S.tasks.filter(x=>x!==tmp)};v._tmp=tmp}
+  S.editing=null;render();
+  try{const id=await write("saveTask",{...v,_tmp:undefined});if(v._tmp){v._tmp.id=id;v._tmp.pending=false;render()}toast("시트에 저장했어요.");refreshSoon()}
+  catch(e){undo();render();toast(errText(e))}}
 async function delTask(t){if(!await confirmBox(`'${t.title}' 업무를 삭제할까요?`,"이 집회의 체크리스트에서만 지워지고, 업무템플릿과 다른 집회에는 영향이 없어요."))return;
-  try{await write("deleteTask",t.id);S.editing=null;toast("업무를 지웠어요.");await load()}catch(e){toast(errText(e))}}
+  const idx=S.tasks.indexOf(t);S.tasks=S.tasks.filter(x=>x!==t);S.editing=null;render();
+  try{await write("deleteTask",t.id);toast("업무를 지웠어요.");refreshSoon()}catch(e){S.tasks.splice(Math.max(0,idx),0,t);render();toast(errText(e))}}
 async function genChecklist(ev,btn){btn.disabled=true;
-  try{const n=await write("generateChecklist",ev.id);toast(`업무 ${n}개를 만들었어요.`);await load()}catch(e){btn.disabled=false;toast(errText(e))}}
+  try{const n=await write("generateChecklist",ev.id);toast(`업무 ${n}개를 만들었어요.`);load()}catch(e){btn.disabled=false;toast(errText(e))}}
 async function saveEvent(ev,f){const g=n=>f.elements[n].value.trim();if(!g("name")){toast("집회 이름을 적어 주세요.");return}
   const v={id:ev?ev.id:"",name:g("name"),type:g("type"),start:g("start"),end:g("end")||g("start"),pm:g("pm"),ps:g("ps"),dm:g("dm"),ds:g("ds"),vm:g("vm"),vs:g("vs"),videos:g("videos"),promos:g("promos"),memo:g("memo")};
   try{let res=await write("saveEvent",v);
@@ -410,11 +420,11 @@ function renderOverview(el){S.listView="overview";
 function taskRow(t,showEv){const late=!t.done&&t.due&&t.due<today;const ev=showEv&&S.events.find(e=>e.id===t.ev);const editing=S.editing===t.id;
   const dueTxt=t.due?md(t.due)+(t.done?"":(diff(t.due)<0?` · ${-diff(t.due)}일 지남`:diff(t.due)===0?" · 오늘":` · D-${diff(t.due)}`)):"마감 미정";
   return`<div class="task ${t.done?"done":""}">
-   <input type="checkbox" id="cb-${esc(t.id)}" data-tid="${esc(t.id)}" ${t.done?"checked":""}>
+   <input type="checkbox" id="cb-${esc(t.id)}" data-tid="${esc(t.id)}" ${t.done?"checked":""} ${t.pending?"disabled":""}>
    <div class="t">${ev?`<div class="ev">${esc(ev.name)} · ${esc(t.phase)}</div>`:""}<label for="cb-${esc(t.id)}"><b>${esc(t.title)}</b></label>
     <div class="sub"><span>${esc(t.who||"담당 미정")}</span><span class="${late?"late":""} num">${dueTxt}</span></div>
     ${t.desc?`<div class="memo">${esc(t.desc)}</div>`:""}${t.memo?`<div class="memo note">${esc(t.memo)}</div>`:""}</div>
-   <div class="acts"><button class="btn ghost" type="button" data-edit="${esc(t.id)}">${editing?"닫기":"수정"}</button><button class="btn ghost danger" type="button" data-rm="${esc(t.id)}">삭제</button></div>
+   <div class="acts">${t.pending?`<span class="meta">저장 중…</span>`:""}<button class="btn ghost" type="button" data-edit="${esc(t.id)}" ${t.pending?"hidden":""}>${editing?"닫기":"수정"}</button><button class="btn ghost danger" type="button" data-rm="${esc(t.id)}" ${t.pending?"hidden":""}>삭제</button></div>
    ${editing?taskForm(t,t.ev):""}</div>`}
 
 function taskForm(t,evId,phase){const v=t||{phase:phase||"기획",title:"",who:"",due:null,memo:"",desc:""};const k=t?esc(t.id):"new-"+esc(phase||"");

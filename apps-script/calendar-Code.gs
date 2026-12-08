@@ -42,7 +42,6 @@ function doGet(e) {
     try {
       let text = cachedJson_();
       if (!text) {
-        try { autoSetup_(); } catch (err) { console.log(err); }
         text = JSON.stringify({ ok: true, data: getData() });
         putCache_(text);
       }
@@ -181,9 +180,8 @@ function saveTask(t) {
     if (t.id) {
       const r = findRow_(sh, t.id);
       if (r < 0) throw new Error('업무를 찾지 못했어요. 시트에서 지워졌을 수 있어요.');
-      sh.getRange(r, 3, 1, 3).setValues([[t.phase, t.title, t.who]]);
-      sh.getRange(r, 6).setValue(toDate_(t.due));
-      sh.getRange(r, 8, 1, 2).setValues([[t.memo, t.desc]]);
+      const rg = sh.getRange(r, 3, 1, 7), cur = rg.getValues()[0];
+      rg.setValues([[t.phase, t.title, t.who, toDate_(t.due), cur[4], t.memo, t.desc]]);
       return t.id;
     }
     const id = t.ev + '-' + String(nextNum_(ids_(sh), new RegExp('^' + t.ev + '-(\\d+)$'))).padStart(2, '0');
