@@ -17,3 +17,10 @@
 - 시트와 페이지 사이는 Apps Script 웹앱(`apps-script/calendar-Code.gs`)이 이어 줍니다. 배포 액세스 권한은 '모든 사용자'여야 합니다.
 - `apps-script/calendar-Index.html`은 예전 Apps Script 주소(…/exec)로 열 때 쓰는 화면입니다.
 - 페이지는 마지막으로 받은 데이터를 브라우저에 저장해 두고, 다음에 열 때 먼저 보여 준 뒤 시트에서 새로 받아옵니다.
+
+# FIC&FIS 링크 모음 (`fic-fis/`)
+
+피스팀 링크 모음과 같은 구성의 별도 페이지입니다. 비밀번호 없음.
+- 데이터: 구글 시트 「FIC&FIS 링크 모음 (저장소)」, 첨부 파일: 드라이브 폴더 「FIC&FIS 링크 모음 파일」
+- Apps Script: `apps-script/ficfis-Code.gs`
+- Netlify: 이 저장소를 연결하고 Publish directory 를 `fic-fis` 로
