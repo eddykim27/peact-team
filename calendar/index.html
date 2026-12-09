@@ -671,7 +671,7 @@ function renderEventForm(el,e){const v=e||{type:TYPES[1]};const f=(n,l,type="tex
 /* ---------- 업무분장 (시트 '업무분장' + '간사목록') ---------- */
 const FIELDS=["디자인","미디어","음향","행정/운영","기획"];
 const FCOL={"디자인":"var(--p2)","미디어":"var(--p3)","음향":"var(--p5)","행정/운영":"var(--p4)","기획":"var(--p1)"};
-const CATS=["목요예배","블로그/카페","외부사역","FIC/FIS","클래스9","특별집회/행사/선교","앨범","선선","행정/운영"];
+const CATS=["목요예배","블로그/카페","외부사역","FIC/FIS","클래스9","특별집회","앨범","선선","행정/운영"];
 const CYCLES=["매주","매일","월 1회","월 1~2회","연 1회","연 1~2회","수시"];
 const DAYS7=["월","화","수","목","금","토","주일"];
 const NONE="__none__";
@@ -684,7 +684,7 @@ const cycRank=c=>c==="매일"?0:c==="매주"?1:/^월/.test(c)?2:/^연/.test(c)?3
 const dayRank=d=>{const i=DAYS7.indexOf(String(d).split(",")[0].trim());return i<0?9:i};
 /* 업무별 표의 3칸: 목요예배 / 메인 / 서브. 시트 N열(구분)이 비어 있으면 카테고리에 목요예배가 있으면 목요예배, 아니면 메인 */
 const GRPS=["목요예배","행사 메인","행사 서브","기타 메인","기타 서브"];
-const GRP_LABEL={"목요예배":"목요예배","행사 메인":"특별집회/행사/선교 · 메인","행사 서브":"특별집회/행사/선교 · 서브","기타 메인":"그 외 · 메인","기타 서브":"그 외 · 서브"};
+const GRP_LABEL={"목요예배":"목요예배","행사 메인":"특별집회 · 메인","행사 서브":"특별집회 · 서브","기타 메인":"그 외 · 메인","기타 서브":"그 외 · 서브"};
 const isEventCat=d=>splitCats(d.cat).some(c=>/행사|특별집회|선교/.test(c));
 const dutyGroup=d=>{if(GRPS.includes(d.grp))return d.grp;
   if(!d.grp&&splitCats(d.cat).includes("목요예배"))return"목요예배";if(d.grp==="목요예배")return"목요예배";
@@ -727,7 +727,7 @@ function ownersHTML(d){return d.owners.length?d.owners.map(pname).join(", "):`<s
 function dutyMap(list){
   const fs=[...FIELDS,...new Set(list.map(d=>d.field||"").filter(f=>!FIELDS.includes(f)))].filter(f=>list.some(d=>(d.field||"")===f));
   const card=d=>`<button type="button" class="drow" data-did="${esc(d.id)}" title="${esc([d.cat,d.cycle+(d.day?" "+d.day:"")+(d.time?" "+d.time:""),d.desc,d.memo].filter(Boolean).join(" · "))}"><span class="r1"><span class="t">${esc(d.title)}</span><span class="o">${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</span></span><span class="cats">${cycLabel(d)}${(splitCats(d.cat).length?splitCats(d.cat):["기타"]).map(c=>`<span class="ctag">${esc(c)}</span>`).join("")}</span></button>`;
-  const BOX=[["목요예배",[["목요예배",""]]],["특별집회/행사/선교",[["행사 메인","메인"],["행사 서브","서브"]]],["그 외",[["기타 메인","메인"],["기타 서브","서브"]]]];
+  const BOX=[["목요예배",[["목요예배",""]]],["특별집회",[["행사 메인","메인"],["행사 서브","서브"]]],["그 외",[["기타 메인","메인"],["기타 서브","서브"]]]];
   const wkSort=(a,b)=>dayRank(a.day)-dayRank(b.day)||String(a.time).localeCompare(String(b.time))||catRank(a.cat)-catRank(b.cat);
   const grid=fs.map(f=>{const l=list.filter(d=>(d.field||"")===f);
     return`<section class="dg" style="--fc:${FCOL[f]||"var(--line)"}"><div class="dg-h"><h3><span class="fdot"></span>${esc(f||"분야 없음")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-cols">${BOX.map(([bt,zs])=>{const tot=l.filter(d=>zs.some(z=>dutyGroup(d)===z[0])).length;
