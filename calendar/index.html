@@ -416,11 +416,17 @@ async function reload(){busyLoad=false;await load(true)}
 async function load(fresh){if(busyLoad||S.saving||(typeof DU!=="undefined"&&DU.busy))return;busyLoad=true;const seq=S.wseq||0;
   try{const d=await run("getData",fresh?"fresh":undefined);
     // 불러오는 사이에 저장이 있었으면 이 (옛) 내용은 버리고 저장 후 내용을 다시 받음
+    S.fails=0;
     if(S.saving||(S.wseq||0)!==seq){refreshSoon()}else{parse(d);saveCache(d);render()}}
-  catch(e){S.err=(e&&e.message==="Failed to fetch")?"시트 서버에 연결하지 못했어요. Apps Script 배포의 액세스 권한이 '모든 사용자'인지, 새 버전으로 배포했는지 확인해 주세요.":(e&&e.message||String(e));showStatus();if(!S.loaded)render()}
+  catch(e){
+    // 이미 화면에 내용이 있으면, 한두 번 연결이 끊긴 건 조용히 다시 시도 (와이파이 끊김·절전·구글 서버 순간 지연)
+    S.fails=(S.fails||0)+1;
+    if(S.loaded&&S.fails<4){clearTimeout(S.retryT);S.retryT=setTimeout(()=>load(true),S.fails*5000);return}
+    S.err=(e&&e.message==="Failed to fetch")?"시트 서버에 연결하지 못했어요. Apps Script 배포의 액세스 권한이 '모든 사용자'인지, 새 버전으로 배포했는지 확인해 주세요.":(e&&e.message||String(e));showStatus();if(!S.loaded)render()}
   finally{busyLoad=false;setSync();showStatus()}}
 function setSync(){const el=document.getElementById("sync");if(S.saving){el.textContent="저장 중…";return}
   if(!S.updatedAt){el.textContent="시트 불러오는 중…";return}
+  if(S.fails&&S.loaded){el.textContent="연결 다시 시도 중…";return}
   const d=new Date(S.updatedAt);el.textContent=`${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")} 기준`}
 function showStatus(){const el=document.getElementById("status");if(!S.err){el.hidden=true;return}
   el.hidden=false;el.innerHTML=`<span>시트를 불러오지 못했어요. ${esc(S.err)}</span><button class="btn" type="button" id="retryBtn">다시 시도</button>`;
