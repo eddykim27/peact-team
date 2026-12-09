@@ -291,6 +291,10 @@ body{margin:0}
 .dg-sub{grid-column:1/-1;font-size:12px;color:var(--muted);font-weight:600;margin-top:6px;padding-bottom:2px;border-bottom:1px dashed var(--line)}
 .dg-sub:first-child{margin-top:0}
 .dg-sub .num{font-weight:400}
+.drow .r1{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.drow .cats{display:flex;flex-wrap:wrap;gap:4px}
+.drow .ctag{font-size:10.5px;color:var(--muted);background:var(--bg);border-radius:4px;padding:0 5px;line-height:1.6}
+.dg .drow{flex-direction:column;align-items:stretch;gap:3px}
 .drow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--fc);border-radius:6px;padding:5px 9px;text-align:left;font-size:13px;line-height:1.35;min-width:0}
 .drow:hover{border-color:var(--accent);border-left-color:var(--fc)}
 .drow .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -648,7 +652,9 @@ function parseDuty(d){
 function staffCols(){const list=[...(S.staff||[])];(S.duties||[]).forEach(d=>d.owners.forEach(o=>{if(!list.includes(o))list.push(o)}));return list}
 const cycRank=c=>c==="매일"?0:c==="매주"?1:/^월/.test(c)?2:/^연/.test(c)?3:4;
 const dayRank=d=>{const i=DAYS7.indexOf(String(d).split(",")[0].trim());return i<0?9:i};
-const catRank=c=>{const i=CATS.indexOf(c);return i<0?50:i};
+const splitCats=c=>String(c||"").split(",").map(x=>x.trim()).filter(Boolean);
+const catRank=c=>{const i=CATS.indexOf(splitCats(c)[0]||"");return i<0?50:i};
+const allCats=()=>[...new Set([...CATS,...(S.duties||[]).flatMap(x=>splitCats(x.cat))])];
 function dutySort(a,b){return catRank(a.cat)-catRank(b.cat)||cycRank(a.cycle)-cycRank(b.cycle)||dayRank(a.day)-dayRank(b.day)||String(a.time).localeCompare(String(b.time))||a.title.localeCompare(b.title,"ko")}
 function dutyFiltered(){const q=DU.q.trim().toLowerCase();
   return (S.duties||[]).filter(d=>(!DU.field||d.field===DU.field)&&(!DU.cycle||(DU.cycle==="w"?cycRank(d.cycle)<=1:DU.cycle==="r"?cycRank(d.cycle)===4:(cycRank(d.cycle)===2||cycRank(d.cycle)===3)))
@@ -684,7 +690,7 @@ function ownersHTML(d){return d.owners.length?d.owners.map(pname).join(", "):`<s
 function dutyMap(list){
   const fs=[...FIELDS,...new Set(list.map(d=>d.field||"").filter(f=>!FIELDS.includes(f)))].filter(f=>list.some(d=>(d.field||"")===f));
   const grid=fs.map(f=>{const l=list.filter(d=>(d.field||"")===f);
-    return`<section class="dg" data-field="${esc(f)}" style="--fc:${FCOL[f]||"var(--line)"}"><div class="dg-h"><h3><span class="fdot"></span>${esc(f||"분야 없음")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-list">${l.map((d,i)=>`${i===0||l[i-1].cat!==d.cat?`<div class="dg-sub">${esc(d.cat||"기타")} <span class="num">${l.filter(x=>x.cat===d.cat).length}</span></div>`:""}<button type="button" class="drow" data-did="${esc(d.id)}" title="${esc([d.cat,d.cycle+(d.day?" "+d.day:"")+(d.time?" "+d.time:""),d.desc,d.memo].filter(Boolean).join(" · "))}"><span class="t">${esc(d.title)}</span><span class="o">${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</span></button>`).join("")}</div></section>`}).join("");
+    return`<section class="dg" data-field="${esc(f)}" style="--fc:${FCOL[f]||"var(--line)"}"><div class="dg-h"><h3><span class="fdot"></span>${esc(f||"분야 없음")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-list">${l.map(d=>`<button type="button" class="drow" data-did="${esc(d.id)}" title="${esc([d.cat,d.cycle+(d.day?" "+d.day:"")+(d.time?" "+d.time:""),d.desc,d.memo].filter(Boolean).join(" · "))}"><span class="r1"><span class="t">${esc(d.title)}</span><span class="o">${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</span></span><span class="cats">${(splitCats(d.cat).length?splitCats(d.cat):["기타"]).map(c=>`<span class="ctag">${esc(c)}</span>`).join("")}</span></button>`).join("")}</div></section>`}).join("");
   const cal=list.filter(onCalendar),days=d=>d.cycle==="매일"?DAYS7:dayList(d);
   const chip=(d,day)=>`<div class="wchip${d.pending?" pending":""}" draggable="true" data-did="${esc(d.id)}" data-day="${day}" style="--fc:${FCOL[d.field]||"var(--line)"}" tabindex="0" role="button"><span class="t">${d.time?`<span class="tm">${esc(d.time)}</span> `:""}${d.field?`<span class="f">(${esc(d.field)})</span> `:""}${esc(d.title)}${d.cycle!=="매주"?` <span class="cy">${esc(d.cycle)}</span>`:""}</span><span class="o">${ownersHTML(d)}</span></div>`;
   const cell=(day,h)=>{const items=cal.filter(d=>days(d).includes(day)&&hourOf(d)===h).sort((a,b)=>String(a.time).localeCompare(String(b.time))||catRank(a.cat)-catRank(b.cat));
@@ -811,17 +817,16 @@ function dutyModal(d,preset){const isNew=!d;const v=d||{field:"",cat:"",title:""
    <div class="editf plain">
     <label class="full">업무<input type="text" name="title" value="${esc(v.title)}" required></label>
     <label>분야<select name="field">${opt(["",...FIELDS],v.field)}</select></label>
-    <label>카테고리<input type="text" name="cat" list="duCats" value="${esc(v.cat)}"></label>
     <label>주기<select name="cycle">${opt(CYCLES,v.cycle)}</select></label>
     <label>요일<input type="text" name="day" value="${esc(v.day)}" placeholder="예: 목, 주일"></label>
     <label>마감시간<input type="text" name="time" value="${esc(v.time)}" placeholder="예: 18:00"></label>
     <label>소요시간<input type="text" name="dur" value="${esc(v.dur)}"></label>
     <label class="full">설명<input type="text" name="desc" value="${esc(v.desc)}"></label>
+    <fieldset class="scope full"><legend>카테고리 (여러 개 고를 수 있어요)</legend><div class="owners" id="catBox">${allCats().map(c=>`<label><input type="checkbox" name="cat" value="${esc(c)}" ${splitCats(v.cat).includes(c)?"checked":""}>${esc(c)}</label>`).join("")}</div><input type="text" id="catNew" placeholder="새 카테고리 이름 (쉼표로 여러 개)" style="margin-top:6px"></fieldset>
     <fieldset class="scope full"><legend>담당 (여러 명 고를 수 있어요)</legend><div class="owners">${cols.map(n=>`<label><input type="checkbox" name="own" value="${esc(n)}" ${v.owners.includes(n)?"checked":""}>${esc(n)}</label>`).join("")}</div></fieldset>
     <label class="full">메모<input type="text" name="memo" value="${esc(v.memo)}"></label>
     ${d&&d.source?`<p class="meta full" style="margin:0">출처: ${esc(d.source)} · ${esc(d.id)}</p>`:""}
    </div>
-   <datalist id="duCats">${[...new Set([...CATS,...S.duties.map(x=>x.cat)])].filter(Boolean).map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
    <div class="row">${isNew?"":`<button class="btn danger-bg" type="button" data-a="del">삭제</button>`}<span class="grow"></span><button class="btn ghost" type="button" data-a="no">취소</button><button class="btn primary" type="submit">시트에 저장</button></div></form>`;
   document.body.appendChild(o);const f=o.querySelector("form");const close=()=>{o.remove();DU.busy=Math.max(0,DU.busy-1)};
   o.onclick=e=>{if(e.target===o)close()};o.querySelector('[data-a="no"]').onclick=close;
@@ -831,7 +836,7 @@ function dutyModal(d,preset){const isNew=!d;const v=d||{field:"",cat:"",title:""
     const i=S.duties.indexOf(d);S.duties.splice(i,1);renderDutyBody();
     try{await write("deleteDuty",d.id);toast("업무를 지웠어요.");refreshSoon()}catch(e){S.duties.splice(i,0,d);renderDutyBody();toast(errText(e))}};
   f.onsubmit=async e=>{e.preventDefault();const g=n=>f.elements[n].value.trim();if(!g("title")){toast("업무 이름을 적어 주세요.");return}
-    const nv={id:d?d.id:"",field:g("field"),cat:g("cat"),title:g("title"),desc:g("desc"),cycle:g("cycle"),day:g("day"),time:g("time"),dur:g("dur"),owners:[...f.querySelectorAll('input[name="own"]:checked')].map(x=>x.value),memo:g("memo")};
+    const nv={id:d?d.id:"",field:g("field"),cat:[...new Set([...[...f.querySelectorAll('input[name="cat"]:checked')].map(x=>x.value),...splitCats(f.querySelector("#catNew").value)])].join(", "),title:g("title"),desc:g("desc"),cycle:g("cycle"),day:g("day"),time:g("time"),dur:g("dur"),owners:[...f.querySelectorAll('input[name="own"]:checked')].map(x=>x.value),memo:g("memo")};
     close();let undo;
     if(d){const prev={...d,owners:[...d.owners]};Object.assign(d,nv);undo=()=>Object.assign(d,prev)}
     else{const tmp={...nv,id:"tmp-"+Date.now(),pending:true,source:"페이지에서 추가"};S.duties.push(tmp);undo=()=>{S.duties=S.duties.filter(x=>x!==tmp)};nv._tmp=tmp}
