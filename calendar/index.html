@@ -833,7 +833,7 @@ function renderDuty(el){
       <div class="seg" role="group" aria-label="주기"><button type="button" data-dcyc="">전체</button><button type="button" data-dcyc="w">매주</button><button type="button" data-dcyc="p">월·연</button><button type="button" data-dcyc="r">수시</button></div>
       <span class="grow"></span>
       <div class="seg" role="group" aria-label="끌어 놓으면" title="Alt(⌥) 키를 누른 채 놓아도 복사돼요"><button type="button" data-dcopy="0">옮기기</button><button type="button" data-dcopy="1">복사(같이 하기)</button></div>
-      <button class="btn primary small" type="button" data-addduty="">+ 업무 추가</button>
+      <button class="btn small" type="button" id="subAll">하위업무 모두 펼치기</button><button class="btn primary small" type="button" data-addduty="">+ 업무 추가</button>
      </div>
      <p class="du-help" id="duHelp"></p>
      <div id="duBody"></div></div>`;
@@ -843,10 +843,12 @@ function renderDuty(el){
     el.querySelectorAll("[data-dcyc]").forEach(b=>b.onclick=()=>{DU.cycle=b.dataset.dcyc;renderDutyBody()});
     el.querySelectorAll("[data-dcopy]").forEach(b=>b.onclick=()=>{DU.copy=b.dataset.dcopy==="1";renderDutyBody()});
     el.querySelector(".du-bar [data-addduty]").onclick=()=>dutyModal(null,"");
+    el.querySelector("#subAll").onclick=()=>{if(DU.open.size)DU.open.clear();else dutyFiltered().forEach(d=>DU.open.add(d.id));renderDutyBody()};
   }
   renderDutyBody()}
 function renderDutyBody(){const root=document.getElementById("duRoot");if(!root)return;
   root.querySelectorAll("[data-dmode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dmode===DU.mode));
+  const sa=root.querySelector("#subAll");if(sa){sa.hidden=DU.mode!=="map";sa.textContent=DU.open.size?"하위업무 모두 접기":"하위업무 모두 펼치기"}
   root.querySelectorAll("[data-dfield]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dfield===DU.field));
   root.querySelectorAll("[data-dcyc]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dcyc===DU.cycle));
   root.querySelectorAll("[data-dcopy]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.dcopy==="1")===DU.copy));
