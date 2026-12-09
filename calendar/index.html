@@ -195,6 +195,71 @@ body{margin:0}
 .scope label{display:flex!important;gap:6px;align-items:center;color:var(--ink)!important;font-size:13px!important}
 .phase-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;align-items:start}
 @media (max-width:760px){.phase-grid{grid-template-columns:1fr}}
+
+/* ---------- 업무분장 ---------- */
+.du-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.du-bar input[type=search]{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface);min-width:200px}
+.du-bar .chips{display:flex;gap:6px;flex-wrap:wrap}
+.du-bar .chip{padding:3px 10px;font-size:12.5px}
+.du-help{font-size:12.5px;color:var(--muted);margin:0}
+.du-help kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--surface)}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(212px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px;align-items:start;scroll-snap-type:x proximity}
+.col{background:var(--bg);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:160px;max-height:calc(100vh - 140px);scroll-snap-align:start;transition:border-color .12s,background .12s}
+.col.tf{border-color:var(--now)}
+.col.over{border-color:var(--accent);background:var(--accent-soft)}
+.col.over.copy{border-style:dashed}
+.col-h{padding:10px 12px 8px;border-bottom:1px solid var(--line);display:grid;gap:4px;position:sticky;top:0;background:inherit;border-radius:12px 12px 0 0;z-index:1}
+.col-h .nm{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:16px}
+.col-h .nm .pn{font-family:var(--f-display);font-weight:400;font-size:18px}
+.col-h .cnt{font-size:12px;color:var(--muted)}
+.col-h .cnt b{color:var(--ink);font-family:var(--f-mono);font-weight:500}
+.load{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.load i{display:block;height:100%;background:var(--accent)}
+.col.tf .load i{background:var(--now)}
+.tfb{font-size:11.5px;line-height:1.35;border-radius:6px;padding:4px 7px;background:var(--surface);border:1px solid var(--now);color:var(--ink)}
+.tfb b{color:var(--now)}
+.tfb.sub{border-color:var(--line);color:var(--muted)}
+.col-b{padding:8px;display:grid;gap:6px;overflow-y:auto;align-content:start;flex:1}
+.cat-h{font-size:11.5px;color:var(--muted);margin:6px 2px 0;display:flex;justify-content:space-between}
+.cat-h:first-child{margin-top:0}
+.dcard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--fc,var(--line));border-radius:8px;padding:7px 9px;display:grid;gap:3px;cursor:grab;text-align:left;width:100%;font-size:13.5px;line-height:1.35;user-select:none}
+.dcard:hover{border-color:var(--accent);border-left-color:var(--fc,var(--accent))}
+.dcard.drag{opacity:.4}
+.dcard.pending{opacity:.6}
+.dcard .t{font-weight:500;word-break:keep-all;overflow-wrap:anywhere}
+.dcard .m{font-size:11.5px;color:var(--muted);display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center}
+.dcard .cy{font-family:var(--f-mono);font-size:10.5px;border-radius:4px;padding:0 5px;background:var(--bg);color:var(--ink)}
+.dcard .cy.w{background:var(--accent-soft)}
+.dcard .with{font-size:11px}
+.dcard .memo{font-size:11px;color:var(--now)}
+.col-empty{font-size:12px;color:var(--muted);text-align:center;padding:18px 6px;border:1px dashed var(--line);border-radius:8px}
+.col-add{border:1px dashed var(--line);background:none;border-radius:8px;padding:6px;color:var(--muted);font-size:12.5px}
+.col-add:hover{border-color:var(--accent);color:var(--accent)}
+.du-map{width:100%;border-collapse:collapse;font-size:13.5px}
+.du-map th,.du-map td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.du-map thead th{font-size:12px;color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--surface)}
+.du-map tr.grp th{background:var(--bg);font-family:var(--f-display);font-weight:400;font-size:15px}
+.du-map tbody tr[data-did]{cursor:pointer}
+.du-map tbody tr[data-did]:hover td{background:var(--accent-soft)}
+.du-map .fdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fc);margin-right:6px}
+.du-map .none{color:var(--bad)}
+.matrix{overflow-x:auto}
+.matrix table{border-collapse:collapse;font-size:12.5px;min-width:100%}
+.matrix th,.matrix td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.matrix th:first-child,.matrix td:first-child{text-align:left}
+.matrix td.z{color:var(--line)}
+.matrix td.h{background:var(--accent-soft);font-weight:600}
+.modal.wide{max-width:560px;max-height:calc(100vh - 32px);overflow-y:auto}
+.owners{display:flex;flex-wrap:wrap;gap:6px}
+.owners label{display:inline-flex!important;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 7px;font-size:13px!important;color:var(--ink)!important;cursor:pointer}
+.owners input{margin:0}
+.owners label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.toast .undo{margin-left:10px;background:none;border:0;color:inherit;text-decoration:underline;font-weight:600}
+.mv-sel{display:none}
+@media (hover:none){.mv-sel{display:block;font-size:12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:2px 4px;margin-top:2px}}
+.wrap.wide{max-width:1720px}
+#duRoot,#duRoot>*,#duBody>*{min-width:0}
+#view{min-width:0}
 </style>
 </head>
 <body>
@@ -215,6 +280,7 @@ body{margin:0}
     <button type="button" data-go="overview" data-v="overview">전체 현황</button>
     <button type="button" data-go="people" data-v="people">담당자별 할 일</button>
     <button type="button" data-go="past" data-v="past" id="pastTab">지난 집회</button>
+    <button type="button" data-go="duty" data-v="duty">업무분장</button>
     <button type="button" data-go="new-event" data-v="new-event">+ 집회 추가</button>
   </nav>
   <main id="view"></main>
@@ -262,9 +328,10 @@ function parse(d){S.url=d.url;document.getElementById("sheetLink").href=d.url;
   S.events=(d.ev||[]).slice(1).filter(r=>r[0]).map(r=>({id:r[0],name:r[1]||"",type:r[2]||"",start:pd(r[3]),end:pd(r[4])||pd(r[3]),pm:r[5]||"",ps:r[6]||"",dm:r[7]||"",ds:r[8]||"",vm:r[9]||"",vs:r[10]||"",videos:r[11]||"",promos:r[12]||"",memo:r[13]||""}));
   S.tasks=[];(d.ck||[]).slice(1).forEach((r,i)=>{if(!r[0])return;S.tasks.push({id:r[0],ev:r[1]||"",phase:r[2]||"기획",title:r[3]||"",who:r[4]||"",due:pd(r[5]),done:!!(d.done||[])[i],memo:r[7]||"",desc:r[8]||""})});
   S.tpl=(d.tp||[]).slice(1).filter(r=>r[2]).map(r=>({type:r[0]||"공통",phase:r[1],title:r[2]}));
+  if(d.du)parseDuty(d);else S.duties=null;
   S.hues=null;S.updatedAt=d.at;S.loaded=true;S.err=null}
 let busyLoad=false;
-async function load(){if(busyLoad||S.saving)return;busyLoad=true;
+async function load(){if(busyLoad||S.saving||(typeof DU!=="undefined"&&DU.busy))return;busyLoad=true;
   try{const d=await run("getData");if(!S.saving){parse(d);saveCache(d);render()}}
   catch(e){S.err=(e&&e.message==="Failed to fetch")?"시트 서버에 연결하지 못했어요. Apps Script 배포의 액세스 권한이 '모든 사용자'인지, 새 버전으로 배포했는지 확인해 주세요.":(e&&e.message||String(e));showStatus();if(!S.loaded)render()}
   finally{busyLoad=false;setSync();showStatus()}}
@@ -330,6 +397,8 @@ function render(){const v=S.view;document.querySelectorAll(".tabs [data-v]").for
   const el=document.getElementById("view");
   if(!S.loaded){el.innerHTML=`<div class="panel empty">${S.err?"시트를 불러오지 못했어요. 위 안내를 확인해 주세요.":"시트에서 집회와 체크리스트를 불러오고 있어요…"}</div>`;return}
   const pt=document.getElementById("pastTab");if(pt)pt.textContent=`지난 집회 (${S.events.filter(isPast).length})`;
+  document.querySelector(".wrap").classList.toggle("wide",v==="duty");
+  if(v==="duty")return renderDuty(el);
   if(v==="people")return renderPeople(el);
   if(v==="past")return renderPast(el);
   if(v==="new-event")return renderEventForm(el,null);
@@ -500,6 +569,153 @@ function renderEventForm(el,e){const v=e||{type:TYPES[1]};const f=(n,l,type="tex
     <div class="row"><span class="grow"></span><button class="btn ghost" type="button" data-go="${e?"event-"+esc(e.id):"overview"}">취소</button><button class="btn primary" type="submit">시트에 저장</button></div></div>
    <p class="meta flush">${e?"유형을 바꾸면 체크리스트가 새 유형 템플릿으로 바뀌어요. 이미 체크하거나 고친 업무가 있으면 먼저 확인을 받아요. 집회 삭제는 시트의 집회목록 탭에서 해당 행을 지워 주세요.":"저장하면 업무템플릿에서 이 유형에 맞는 체크리스트가 자동으로 만들어져요. 담당은 진행자 메인으로, 마감일은 시작일·종료일 기준으로 정해져요."}</p></form>`;
   document.getElementById("evForm").onsubmit=ev=>{ev.preventDefault();saveEvent(e||null,ev.target)}}
+
+/* ---------- 업무분장 (시트 '업무분장' + '간사목록') ---------- */
+const FIELDS=["디자인","미디어","음향","행정/운영","기획"];
+const FCOL={"디자인":"var(--p2)","미디어":"var(--p3)","음향":"var(--p5)","행정/운영":"var(--p4)","기획":"var(--p1)"};
+const CATS=["목요예배","블로그/카페","외부사역","FIC","클래스9","행사/특별집회","앨범","선교","수시 디자인","운영","행정"];
+const CYCLES=["매주","매일","월 1회","월 1~2회","연 1회","연 1~2회","수시"];
+const DAYS7=["월","화","수","목","금","토","주일"];
+const NONE="__none__";
+const DU={mode:"board",field:"",cycle:"",q:"",copy:false,busy:0};
+function parseDuty(d){
+  S.duties=(d.du||[]).slice(1).filter(r=>r[0]&&r[3]).map(r=>({id:r[0],field:r[1]||"",cat:r[2]||"",title:r[3]||"",desc:r[4]||"",cycle:r[5]||"수시",day:r[6]||"",time:r[7]||"",dur:r[8]||"",owners:splitNames(r[9]),memo:r[10]||"",source:r[11]||""}));
+  S.staff=(d.st||[]).slice(1).filter(r=>String(r[0]||"").trim()).map(r=>({name:String(r[0]).trim(),ord:+r[1]||99,note:r[2]||""})).sort((a,b)=>a.ord-b.ord).map(x=>x.name)}
+function staffCols(){const list=[...(S.staff||[])];(S.duties||[]).forEach(d=>d.owners.forEach(o=>{if(!list.includes(o))list.push(o)}));return list}
+const cycRank=c=>c==="매일"?0:c==="매주"?1:/^월/.test(c)?2:/^연/.test(c)?3:4;
+const dayRank=d=>{const i=DAYS7.indexOf(String(d).split(",")[0].trim());return i<0?9:i};
+const catRank=c=>{const i=CATS.indexOf(c);return i<0?50:i};
+function dutySort(a,b){return catRank(a.cat)-catRank(b.cat)||cycRank(a.cycle)-cycRank(b.cycle)||dayRank(a.day)-dayRank(b.day)||String(a.time).localeCompare(String(b.time))||a.title.localeCompare(b.title,"ko")}
+function dutyFiltered(){const q=DU.q.trim().toLowerCase();
+  return (S.duties||[]).filter(d=>(!DU.field||d.field===DU.field)&&(!DU.cycle||(DU.cycle==="w"?cycRank(d.cycle)<=1:DU.cycle==="r"?cycRank(d.cycle)===4:(cycRank(d.cycle)===2||cycRank(d.cycle)===3)))
+    &&(!q||[d.title,d.desc,d.cat,d.memo,d.owners.join(" ")].join(" ").toLowerCase().includes(q))).sort(dutySort)}
+/* 지금 TF를 맡고 있는 사람: 준비 기간(체크리스트 첫 마감 ~ 집회 끝) 안이거나 45일 안에 시작하는 집회 */
+function tfRoles(n){const out=[];S.events.filter(e=>!isPast(e)&&(isActive(e)||(e.start&&diff(e.start)<=45))).sort((a,b)=>(a.start||0)-(b.start||0)).forEach(e=>{
+    [["pm","기획 메인",1],["dm","디자인 메인",1],["vm","영상 메인",1],["ps","기획 서브",0],["ds","디자인 서브",0],["vs","영상 서브",0]].forEach(([k,l,main])=>{if(splitNames(e[k]).includes(n))out.push({ev:e,role:l,main})})});return out}
+const cycLabel=d=>{const c=d.cycle||"수시";const w=cycRank(c)<=1;return`<span class="cy ${w?"w":""}">${esc(c==="매주"&&d.day?"매주 "+d.day:c)}${d.time?" "+esc(d.time):""}</span>`};
+function dcard(d,col){const others=d.owners.filter(o=>o!==col);
+  return`<div class="dcard${d.pending?" pending":""}" draggable="${d.pending?"false":"true"}" data-did="${esc(d.id)}" data-from="${esc(col)}" style="--fc:${FCOL[d.field]||"var(--line)"}" tabindex="0" role="button" aria-label="${esc(d.title)} 수정">
+    <span class="t">${esc(d.title)}</span>
+    <span class="m">${cycLabel(d)}${d.dur?`<span>${esc(d.dur)}</span>`:""}${others.length?`<span class="with">같이: ${others.map(pname).join(", ")}</span>`:""}</span>
+    ${d.memo?`<span class="memo">${esc(d.memo)}</span>`:""}
+    <select class="mv-sel" data-mv="${esc(d.id)}" data-from="${esc(col)}" aria-label="담당 옮기기"><option value="">담당 옮기기…</option>${staffCols().filter(n=>n!==col).map(n=>`<option value="${esc(n)}">${esc(n)}에게</option>`).join("")}${col!==NONE?`<option value="${NONE}">미배정으로</option>`:""}</select></div>`}
+function dutyColumn(n,list){const isNone=n===NONE;const mine=list.filter(d=>isNone?!d.owners.length:d.owners.includes(n));
+  const all=(S.duties||[]).filter(d=>isNone?!d.owners.length:d.owners.includes(n));
+  const wk=all.filter(d=>cycRank(d.cycle)<=1).length,etc=all.length-wk,max=Math.max(1,...staffCols().map(p=>(S.duties||[]).filter(d=>d.owners.includes(p)&&cycRank(d.cycle)<=1).length));
+  const tf=isNone?[]:tfRoles(n),main=tf.filter(x=>x.main);
+  let body="",cat=null;mine.forEach(d=>{if(d.cat!==cat){cat=d.cat;const c=mine.filter(x=>x.cat===cat).length;body+=`<div class="cat-h"><span>${esc(cat||"기타")}</span><span class="num">${c}</span></div>`}body+=dcard(d,n)});
+  return`<section class="col${main.length?" tf":""}" data-col="${esc(n)}" aria-label="${isNone?"미배정":esc(n)} 업무">
+   <div class="col-h"><div class="nm">${isNone?`<b style="font-family:var(--f-display);font-weight:400;font-size:18px;color:var(--bad)">미배정</b>`:pname(n)}<button class="btn ghost small" type="button" data-addduty="${esc(n)}" aria-label="${isNone?"미배정":esc(n)}에 업무 추가">+</button></div>
+    <div class="cnt">매주 <b>${wk}</b> · 그 외 <b>${etc}</b>${DU.field||DU.cycle||DU.q?` · 보이는 것 <b>${mine.length}</b>`:""}</div>
+    ${isNone?"":`<div class="load" title="매주 업무 ${wk}개"><i style="width:${Math.round(wk/max*100)}%"></i></div>`}
+    ${tf.map(x=>`<div class="tfb${x.main?"":" sub"}"><b>${esc(x.role)}</b> · ${esc(x.ev.name)} <span class="num">${esc(ddayLabel(x.ev)[0])}</span>${x.main?`<br>기본 업무 넘기기 검토`:""}</div>`).join("")}
+   </div>
+   <div class="col-b">${body||`<div class="col-empty">${isNone?"모든 업무에 담당이 있어요.":"여기로 업무를 끌어다 놓으세요."}</div>`}</div></section>`}
+function dutyMap(list){const cols=staffCols();let rows="",cat=null;
+  list.forEach(d=>{if(d.cat!==cat){cat=d.cat;rows+=`<tr class="grp"><th colspan="4">${esc(cat||"기타")} <span class="meta num">${list.filter(x=>x.cat===cat).length}</span></th></tr>`}
+    rows+=`<tr data-did="${esc(d.id)}"><td><span class="fdot" style="--fc:${FCOL[d.field]||"var(--line)"}"></span>${esc(d.title)}${d.desc?`<div class="meta">${esc(d.desc)}</div>`:""}</td><td class="meta">${esc(d.field)}</td><td>${esc(d.cycle)}${d.day?" "+esc(d.day):""}${d.time?" "+esc(d.time):""}</td><td>${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</td></tr>`});
+  const cats=[...new Set(list.map(d=>d.cat))];
+  const mx=`<div class="matrix"><table><thead><tr><th>카테고리 \\ 사람</th>${cols.map(n=>`<th>${pname(n)}</th>`).join("")}<th>미배정</th></tr></thead><tbody>${cats.map(c=>{const l=list.filter(d=>d.cat===c);const cell=v=>`<td class="${v?(v>=5?"h":""):"z"}">${v||"·"}</td>`;
+    return`<tr><td>${esc(c||"기타")}</td>${cols.map(n=>cell(l.filter(d=>d.owners.includes(n)).length)).join("")}${cell(l.filter(d=>!d.owners.length).length)}</tr>`}).join("")}</tbody></table></div>`;
+  return`<section class="panel"><h3>카테고리 × 사람</h3><p class="meta flush">칸의 숫자는 업무 개수예요. 업무 여러 명이 같이 하면 각자에게 한 번씩 세요.</p>${mx}</section>
+   <section class="panel" style="padding:0;overflow:auto"><table class="du-map"><thead><tr><th>업무</th><th>분야</th><th>주기</th><th>담당</th></tr></thead><tbody>${rows||`<tr><td colspan="4" class="meta">조건에 맞는 업무가 없어요.</td></tr>`}</tbody></table></section>`}
+function renderDuty(el){
+  if(!S.duties){el.innerHTML=`<div class="panel empty">업무분장을 불러오려면 Apps Script를 새 버전으로 배포해 주세요. (시트에 '업무분장' 탭은 이미 있어요)</div>`;return}
+  if(!el.querySelector("#duRoot")){
+    el.innerHTML=`<div class="stack-s" id="duRoot">
+     <div class="du-bar">
+      <div class="seg" role="group" aria-label="보기"><button type="button" data-dmode="board">사람별 보드</button><button type="button" data-dmode="map">업무별 표</button></div>
+      <input type="search" id="duQ" placeholder="업무·사람 검색" aria-label="업무 검색" value="${esc(DU.q)}">
+      <div class="chips" role="group" aria-label="분야">${["",...FIELDS].map(f=>`<button class="chip" type="button" data-dfield="${esc(f)}">${f?`<span class="fdot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FCOL[f]};margin-right:5px"></span>`+esc(f):"전체 분야"}</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="주기"><button type="button" data-dcyc="">전체</button><button type="button" data-dcyc="w">매주</button><button type="button" data-dcyc="p">월·연</button><button type="button" data-dcyc="r">수시</button></div>
+      <span class="grow"></span>
+      <div class="seg" role="group" aria-label="끌어 놓으면" title="Alt(⌥) 키를 누른 채 놓아도 복사돼요"><button type="button" data-dcopy="0">옮기기</button><button type="button" data-dcopy="1">복사(같이 하기)</button></div>
+      <button class="btn primary small" type="button" data-addduty="">+ 업무 추가</button>
+     </div>
+     <p class="du-help" id="duHelp"></p>
+     <div id="duBody"></div></div>`;
+    const q=el.querySelector("#duQ");q.oninput=()=>{DU.q=q.value;renderDutyBody()};
+    el.querySelectorAll("[data-dmode]").forEach(b=>b.onclick=()=>{DU.mode=b.dataset.dmode;renderDutyBody()});
+    el.querySelectorAll("[data-dfield]").forEach(b=>b.onclick=()=>{DU.field=b.dataset.dfield;renderDutyBody()});
+    el.querySelectorAll("[data-dcyc]").forEach(b=>b.onclick=()=>{DU.cycle=b.dataset.dcyc;renderDutyBody()});
+    el.querySelectorAll("[data-dcopy]").forEach(b=>b.onclick=()=>{DU.copy=b.dataset.dcopy==="1";renderDutyBody()});
+    el.querySelector(".du-bar [data-addduty]").onclick=()=>dutyModal(null,"");
+  }
+  renderDutyBody()}
+function renderDutyBody(){const root=document.getElementById("duRoot");if(!root)return;
+  root.querySelectorAll("[data-dmode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dmode===DU.mode));
+  root.querySelectorAll("[data-dfield]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dfield===DU.field));
+  root.querySelectorAll("[data-dcyc]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dcyc===DU.cycle));
+  root.querySelectorAll("[data-dcopy]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.dcopy==="1")===DU.copy));
+  const all=S.duties.length,none=S.duties.filter(d=>!d.owners.length).length;
+  root.querySelector("#duHelp").innerHTML=DU.mode==="board"
+    ?`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 카드를 다른 사람 칸으로 끌어다 놓으면 담당이 바뀌어요. 여러 명이 같이 하는 업무는 위에서 <b>복사</b>를 고르거나 <kbd>Alt</kbd>(<kbd>⌥</kbd>)를 누른 채 놓으세요. 카드를 누르면 자세히 고칠 수 있어요. <span style="color:var(--now)">주황 테두리</span>는 지금 집회 TF 메인을 맡은 사람이에요.`
+    :`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 줄을 누르면 고칠 수 있어요.`;
+  const body=root.querySelector("#duBody"),list=dutyFiltered();
+  const prev=body.querySelector(".board");const sx=prev?prev.scrollLeft:0;const sy=[...body.querySelectorAll(".col-b")].map(c=>c.scrollTop);
+  if(DU.mode==="map"){body.innerHTML=`<div class="stack-s">${dutyMap(list)}</div>`;body.querySelectorAll("tr[data-did]").forEach(tr=>tr.onclick=()=>dutyModal(S.duties.find(d=>d.id===tr.dataset.did)));return}
+  body.innerHTML=`<div class="board">${[...staffCols(),NONE].map(n=>dutyColumn(n,list)).join("")}</div>`;
+  const b=body.querySelector(".board");b.scrollLeft=sx;b.querySelectorAll(".col-b").forEach((c,i)=>{if(sy[i])c.scrollTop=sy[i]});
+  bindBoard(b)}
+let dragInfo=null;
+function bindBoard(b){
+  b.querySelectorAll(".dcard").forEach(c=>{
+    c.addEventListener("dragstart",e=>{dragInfo={id:c.dataset.did,from:c.dataset.from};c.classList.add("drag");DU.busy++;e.dataTransfer.effectAllowed="copyMove";try{e.dataTransfer.setData("text/plain",c.dataset.did)}catch(_){}});
+    c.addEventListener("dragend",()=>{c.classList.remove("drag");DU.busy=Math.max(0,DU.busy-1);b.querySelectorAll(".col.over").forEach(x=>x.classList.remove("over","copy"));dragInfo=null});
+    c.addEventListener("click",e=>{if(e.target.closest("select"))return;dutyModal(S.duties.find(d=>d.id===c.dataset.did))});
+    c.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target===c)dutyModal(S.duties.find(d=>d.id===c.dataset.did))})});
+  b.querySelectorAll(".mv-sel").forEach(s=>{s.onclick=e=>e.stopPropagation();s.onchange=()=>{if(s.value)moveDuty(s.dataset.mv,s.dataset.from,s.value,false)}});
+  b.querySelectorAll(".col").forEach(col=>{
+    col.addEventListener("dragover",e=>{if(!dragInfo)return;e.preventDefault();const cp=DU.copy||e.altKey||e.ctrlKey;e.dataTransfer.dropEffect=cp?"copy":"move";col.classList.add("over");col.classList.toggle("copy",cp)});
+    col.addEventListener("dragleave",e=>{if(!col.contains(e.relatedTarget))col.classList.remove("over","copy")});
+    col.addEventListener("drop",e=>{e.preventDefault();col.classList.remove("over","copy");if(!dragInfo)return;const{id,from}=dragInfo;dragInfo=null;moveDuty(id,from,col.dataset.col,DU.copy||e.altKey||e.ctrlKey)})});
+  b.querySelectorAll(".col-h [data-addduty]").forEach(x=>x.onclick=()=>dutyModal(null,x.dataset.addduty))}
+async function moveDuty(id,from,to,copy){const d=S.duties.find(x=>x.id===id);if(!d||from===to)return;
+  const prev=[...d.owners];let next=prev.filter(o=>copy?true:o!==from);
+  if(to!==NONE&&!next.includes(to))next.push(to);
+  if(to===NONE&&copy)return;
+  if(next.join()===prev.join())return;
+  d.owners=next;renderDutyBody();
+  const msg=to===NONE?`'${d.title}' → 미배정`:copy?`'${d.title}'을(를) ${to}에게도 복사했어요.`:`'${d.title}' → ${to}`;
+  dutyToast(msg,async()=>{d.owners=prev;renderDutyBody();try{await write("setDutyOwners",id,prev.join(", "));refreshSoon()}catch(e){toast(errText(e))}});
+  try{await write("setDutyOwners",id,next.join(", "));refreshSoon()}catch(e){d.owners=prev;renderDutyBody();toast(errText(e))}}
+function dutyToast(msg,undo){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.innerHTML=`${esc(msg)} <button class="undo" type="button">되돌리기</button>`;
+  document.querySelectorAll(".toast").forEach(x=>x.remove());document.body.appendChild(t);const tm=setTimeout(()=>t.remove(),5000);
+  t.querySelector(".undo").onclick=()=>{clearTimeout(tm);t.remove();undo()}}
+function dutyModal(d,preset){const isNew=!d;const v=d||{field:"",cat:"",title:"",desc:"",cycle:"매주",day:"",time:"",dur:"",owners:preset&&preset!==NONE?[preset]:[],memo:""};
+  const cols=staffCols();const o=document.createElement("div");o.className="modal-bg";DU.busy++;
+  const opt=(arr,cur)=>[...new Set([...arr,cur].filter(x=>x!==undefined))].map(x=>`<option value="${esc(x)}" ${x===cur?"selected":""}>${esc(x||"(없음)")}</option>`).join("");
+  o.innerHTML=`<form class="modal wide" role="dialog" aria-modal="true" aria-labelledby="du-t"><h3 id="du-t">${isNew?"업무 추가":"업무 수정"}</h3>
+   <div class="editf plain">
+    <label class="full">업무<input type="text" name="title" value="${esc(v.title)}" required></label>
+    <label>분야<select name="field">${opt(["",...FIELDS],v.field)}</select></label>
+    <label>카테고리<input type="text" name="cat" list="duCats" value="${esc(v.cat)}"></label>
+    <label>주기<select name="cycle">${opt(CYCLES,v.cycle)}</select></label>
+    <label>요일<input type="text" name="day" value="${esc(v.day)}" placeholder="예: 목, 주일"></label>
+    <label>마감시간<input type="text" name="time" value="${esc(v.time)}" placeholder="예: 18:00"></label>
+    <label>소요시간<input type="text" name="dur" value="${esc(v.dur)}"></label>
+    <label class="full">설명<input type="text" name="desc" value="${esc(v.desc)}"></label>
+    <fieldset class="scope full"><legend>담당 (여러 명 고를 수 있어요)</legend><div class="owners">${cols.map(n=>`<label><input type="checkbox" name="own" value="${esc(n)}" ${v.owners.includes(n)?"checked":""}>${esc(n)}</label>`).join("")}</div></fieldset>
+    <label class="full">메모<input type="text" name="memo" value="${esc(v.memo)}"></label>
+    ${d&&d.source?`<p class="meta full" style="margin:0">출처: ${esc(d.source)} · ${esc(d.id)}</p>`:""}
+   </div>
+   <datalist id="duCats">${[...new Set([...CATS,...S.duties.map(x=>x.cat)])].filter(Boolean).map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+   <div class="row">${isNew?"":`<button class="btn danger-bg" type="button" data-a="del">삭제</button>`}<span class="grow"></span><button class="btn ghost" type="button" data-a="no">취소</button><button class="btn primary" type="submit">시트에 저장</button></div></form>`;
+  document.body.appendChild(o);const f=o.querySelector("form");const close=()=>{o.remove();DU.busy=Math.max(0,DU.busy-1)};
+  o.onclick=e=>{if(e.target===o)close()};o.querySelector('[data-a="no"]').onclick=close;
+  o.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+  f.elements["title"].focus();
+  const del=o.querySelector('[data-a="del"]');if(del)del.onclick=async()=>{close();if(!await confirmBox(`'${d.title}' 업무를 삭제할까요?`,"시트의 업무분장 탭에서도 지워져요."))return;
+    const i=S.duties.indexOf(d);S.duties.splice(i,1);renderDutyBody();
+    try{await write("deleteDuty",d.id);toast("업무를 지웠어요.");refreshSoon()}catch(e){S.duties.splice(i,0,d);renderDutyBody();toast(errText(e))}};
+  f.onsubmit=async e=>{e.preventDefault();const g=n=>f.elements[n].value.trim();if(!g("title")){toast("업무 이름을 적어 주세요.");return}
+    const nv={id:d?d.id:"",field:g("field"),cat:g("cat"),title:g("title"),desc:g("desc"),cycle:g("cycle"),day:g("day"),time:g("time"),dur:g("dur"),owners:[...f.querySelectorAll('input[name="own"]:checked')].map(x=>x.value),memo:g("memo")};
+    close();let undo;
+    if(d){const prev={...d,owners:[...d.owners]};Object.assign(d,nv);undo=()=>Object.assign(d,prev)}
+    else{const tmp={...nv,id:"tmp-"+Date.now(),pending:true,source:"페이지에서 추가"};S.duties.push(tmp);undo=()=>{S.duties=S.duties.filter(x=>x!==tmp)};nv._tmp=tmp}
+    renderDutyBody();
+    try{const id=await write("saveDuty",{...nv,owners:nv.owners.join(", "),_tmp:undefined});if(nv._tmp){nv._tmp.id=id;nv._tmp.pending=false;renderDutyBody()}toast("시트에 저장했어요.");refreshSoon()}
+    catch(err){undo();renderDutyBody();toast(errText(err))}}}
 
 document.addEventListener("click",ev=>{const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go)}});
 document.getElementById("refresh").onclick=async()=>{await load();toast("시트를 다시 불러왔어요.")};

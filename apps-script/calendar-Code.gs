@@ -8,6 +8,8 @@
 const TAB_EV = '집회목록';
 const TAB_CK = '집회체크리스트';
 const TAB_TP = '업무템플릿';
+const TAB_DU = '업무분장';
+const TAB_ST = '간사목록';
 
 /* 집회목록 열 (1부터): A ID, B 집회명, C 유형, D 시작일, E 종료일, F~K 진행자, L 영상 수, M 홍보물 수, N 메모, O 진행률, P 완료/전체 */
 /* 집회목록 Q(17): 자동생성 업무 수 (숨김) */
@@ -17,7 +19,7 @@ const TAB_TP = '업무템플릿';
 /* Netlify 페이지(fiaoffice.netlify.app/calendar/)에서 부르는 API
    - GET  ?action=all            → 집회·체크리스트·템플릿 전체
    - POST {fn, args}  (text/plain) → 아래 API_FNS 함수 실행 */
-const API_FNS = { setDone, saveTask, deleteTask, generateChecklist, saveEvent, addCommonTask };
+const API_FNS = { setDone, saveTask, deleteTask, generateChecklist, saveEvent, addCommonTask, setDutyOwners, saveDuty, deleteDuty };
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -114,7 +116,7 @@ function getData() {
     done = ck.getRange(2, 7, ck.getLastRow() - 1, 1).getValues()
       .map(r => r[0] === true || String(r[0]).toUpperCase() === 'TRUE');
   }
-  return { ev: values_(TAB_EV), ck: values_(TAB_CK), done: done, tp: values_(TAB_TP), at: Date.now(), url: ss_().getUrl() };
+  return { ev: values_(TAB_EV), ck: values_(TAB_CK), done: done, tp: values_(TAB_TP), du: values_(TAB_DU), st: values_(TAB_ST), at: Date.now(), url: ss_().getUrl() };
 }
 
 /* ---------- helpers ---------- */
@@ -371,5 +373,59 @@ function saveEvent(v) {
     SpreadsheetApp.flush();
     const n = (v.type && toDate_(v.start)) ? generate_(id) : 0;
     return { id: id, regenerated: n };
+  });
+}
+
+
+/* ---------- 업무분장 ----------
+   업무분장 탭: A 업무ID, B 분야, C 카테고리, D 업무, E 설명, F 주기, G 요일, H 마감시간, I 소요시간, J 담당(쉼표), K 메모, L 출처 */
+function dutySheet_() {
+  const sh = ss_().getSheetByName(TAB_DU);
+  if (!sh) throw new Error("'업무분장' 탭을 찾지 못했어요.");
+  return sh;
+}
+function cleanOwners_(owners) {
+  const list = Array.isArray(owners) ? owners : String(owners || '').split(',');
+  const out = [];
+  list.map(x => String(x).trim()).filter(Boolean).forEach(x => { if (out.indexOf(x) < 0) out.push(x); });
+  return out.join(', ');
+}
+/* 드래그앤드롭: 담당자만 바꿈 */
+function setDutyOwners(id, owners) {
+  return withLock_(() => {
+    const sh = dutySheet_(), r = findRow_(sh, id);
+    if (r < 0) throw new Error('업무를 찾지 못했어요. 시트에서 지워졌을 수 있어요.');
+    sh.getRange(r, 10).setValue(cleanOwners_(owners));
+    return true;
+  });
+}
+/* 추가 / 수정 */
+function saveDuty(d) {
+  d = d || {};
+  if (!String(d.title || '').trim()) throw new Error('업무 이름을 적어 주세요.');
+  return withLock_(() => {
+    const sh = dutySheet_();
+    const row = [d.field || '', d.cat || '', String(d.title).trim(), d.desc || '', d.cycle || '', d.day || '', d.time || '', d.dur || '', cleanOwners_(d.owners), d.memo || ''];
+    let r = d.id ? findRow_(sh, d.id) : -1, id = d.id;
+    if (r < 0) {
+      const ids = ids_(sh);
+      let n = 0; ids.forEach(x => { const m = /^D(\d+)$/.exec(x); if (m) n = Math.max(n, +m[1]); });
+      id = 'D' + String(n + 1).padStart(3, '0');
+      let last = ids.length - 1; while (last >= 0 && !ids[last]) last--;
+      r = last + 3;
+      if (r > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 20);
+      sh.getRange(r, 1).setValue(id);
+      sh.getRange(r, 12).setValue(d.source || '페이지에서 추가');
+    }
+    sh.getRange(r, 8, 1, 2).setNumberFormat('@');
+    sh.getRange(r, 2, 1, 10).setValues([row]);
+    return id;
+  });
+}
+function deleteDuty(id) {
+  return withLock_(() => {
+    const sh = dutySheet_(), r = findRow_(sh, id);
+    if (r > 0) sh.deleteRow(r);
+    return true;
   });
 }
