@@ -264,6 +264,9 @@ body{margin:0}
 .dg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 8px}
 .dg-h h3{display:flex;align-items:center;gap:8px}
 .dg-h .fdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--fc)}
+.dg-sub{grid-column:1/-1;font-size:12px;color:var(--muted);font-weight:600;margin-top:6px;padding-bottom:2px;border-bottom:1px dashed var(--line)}
+.dg-sub:first-child{margin-top:0}
+.dg-sub .num{font-weight:400}
 .drow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--fc);border-radius:6px;padding:5px 9px;text-align:left;font-size:13px;line-height:1.35;min-width:0}
 .drow:hover{border-color:var(--accent);border-left-color:var(--fc)}
 .drow .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -657,7 +660,7 @@ function ownersHTML(d){return d.owners.length?d.owners.map(pname).join(", "):`<s
 function dutyMap(list){
   const fs=[...FIELDS,...new Set(list.map(d=>d.field).filter(f=>!FIELDS.includes(f)))];
   const grid=fs.map(f=>{const l=list.filter(d=>(d.field||"")===f||(!f&&!d.field));if(!l.length)return"";
-    return`<section class="dg" style="--fc:${FCOL[f]||"var(--line)"}"><div class="dg-h"><h3><span class="fdot"></span>${esc(f||"분야 없음")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-list">${l.map(d=>`<button type="button" class="drow" data-did="${esc(d.id)}" title="${esc([d.cat,d.cycle+(d.day?" "+d.day:"")+(d.time?" "+d.time:""),d.desc,d.memo].filter(Boolean).join(" · "))}"><span class="t">${esc(d.title)}</span><span class="o">${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</span></button>`).join("")}</div></section>`}).join("");
+    return`<section class="dg" style="--fc:${FCOL[f]||"var(--line)"}"><div class="dg-h"><h3><span class="fdot"></span>${esc(f||"분야 없음")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-list">${l.map((d,i)=>`${i===0||l[i-1].cat!==d.cat?`<div class="dg-sub">${esc(d.cat||"기타")} <span class="num">${l.filter(x=>x.cat===d.cat).length}</span></div>`:""}<button type="button" class="drow" data-did="${esc(d.id)}" title="${esc([d.cat,d.cycle+(d.day?" "+d.day:"")+(d.time?" "+d.time:""),d.desc,d.memo].filter(Boolean).join(" · "))}"><span class="t">${esc(d.title)}</span><span class="o">${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</span></button>`).join("")}</div></section>`}).join("");
   const cal=list.filter(onCalendar),days=d=>d.cycle==="매일"?DAYS7:dayList(d);
   const chip=(d,day)=>`<div class="wchip${d.pending?" pending":""}" draggable="true" data-did="${esc(d.id)}" data-day="${day}" style="--fc:${FCOL[d.field]||"var(--line)"}" tabindex="0" role="button"><span class="t">${d.time?`<span class="tm">${esc(d.time)}</span> `:""}${d.field?`<span class="f">(${esc(d.field)})</span> `:""}${esc(d.title)}${d.cycle!=="매주"?` <span class="cy">${esc(d.cycle)}</span>`:""}</span><span class="o">${ownersHTML(d)}</span></div>`;
   const cell=(day,h)=>{const items=cal.filter(d=>days(d).includes(day)&&hourOf(d)===h).sort((a,b)=>String(a.time).localeCompare(String(b.time))||catRank(a.cat)-catRank(b.cat));
