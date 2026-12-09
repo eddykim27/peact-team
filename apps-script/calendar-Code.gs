@@ -19,7 +19,7 @@ const TAB_ST = '간사목록';
 /* Netlify 페이지(fiaoffice.netlify.app/calendar/)에서 부르는 API
    - GET  ?action=all            → 집회·체크리스트·템플릿 전체
    - POST {fn, args}  (text/plain) → 아래 API_FNS 함수 실행 */
-const API_FNS = { setDone, saveTask, deleteTask, generateChecklist, saveEvent, addCommonTask, setDutyOwners, saveDuty, deleteDuty, deleteEvent };
+const API_FNS = { setDone, saveTask, deleteTask, generateChecklist, saveEvent, addCommonTask, setDutyOwners, saveDuty, deleteDuty, deleteEvent, setDutyOrder };
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -442,5 +442,20 @@ function deleteEvent(id) {
     deleteEventTasks_(id);
     ev.deleteRow(r);
     return true;
+  });
+}
+
+/* 업무분장 순서 (M열): [[업무ID, 순서], ...] */
+function setDutyOrder(pairs) {
+  return withLock_(() => {
+    const sh = dutySheet_(), n = sh.getLastRow() - 1;
+    if (n < 1) return 0;
+    if (sh.getRange(1, 13).getValue() === '') sh.getRange(1, 13).setValue('순서');
+    const ids = sh.getRange(2, 1, n, 1).getDisplayValues().map(r => r[0]);
+    const rng = sh.getRange(2, 13, n, 1), vals = rng.getValues();
+    let c = 0;
+    (pairs || []).forEach(([id, ord]) => { const i = ids.indexOf(id); if (i >= 0) { vals[i][0] = ord; c++; } });
+    rng.setValues(vals);
+    return c;
   });
 }
