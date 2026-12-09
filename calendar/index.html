@@ -261,7 +261,13 @@ body{margin:0}
 #duRoot,#duRoot>*,#duBody>*,#duBody .stack>*{min-width:0}
 .dg{display:grid;gap:8px}
 .dg-h{display:flex;align-items:baseline;gap:8px}
-.dg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.dg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 8px}
+.dg-h h3{display:flex;align-items:center;gap:8px}
+.dg-h .fdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--fc)}
+.drow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--fc);border-radius:6px;padding:5px 9px;text-align:left;font-size:13px;line-height:1.35;min-width:0}
+.drow:hover{border-color:var(--accent);border-left-color:var(--fc)}
+.drow .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow .o{flex:none;font-size:12px;white-space:nowrap}
 .dtile{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--fc,var(--line));border-radius:8px;padding:8px 10px;display:grid;gap:4px;text-align:left;font-size:13.5px;line-height:1.35;align-content:start}
 .dtile:hover{border-color:var(--accent);border-left-color:var(--fc,var(--accent))}
 .dtile .t{font-weight:500;word-break:keep-all;overflow-wrap:anywhere}
@@ -649,9 +655,9 @@ const onCalendar=d=>cycRank(d.cycle)<=2&&(d.cycle==="매일"||dayList(d).length>
 const hourOf=d=>{const m=/^(\d{1,2})/.exec(String(d.time||"").trim());return m?Math.min(23,Math.max(9,+m[1])):null};
 function ownersHTML(d){return d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}
 function dutyMap(list){
-  const cats=[...new Set(list.map(d=>d.cat))];
-  const grid=cats.map(c=>{const l=list.filter(d=>d.cat===c);
-    return`<section class="dg"><div class="dg-h"><h3>${esc(c||"기타")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-list">${l.map(d=>`<button type="button" class="dtile" data-did="${esc(d.id)}" style="--fc:${FCOL[d.field]||"var(--line)"}"><span class="t">${esc(d.title)}</span><span class="m">${cycLabel(d)}${d.field?`<span>${esc(d.field)}</span>`:""}</span><span class="o">${ownersHTML(d)}</span></button>`).join("")}</div></section>`}).join("");
+  const fs=[...FIELDS,...new Set(list.map(d=>d.field).filter(f=>!FIELDS.includes(f)))];
+  const grid=fs.map(f=>{const l=list.filter(d=>(d.field||"")===f||(!f&&!d.field));if(!l.length)return"";
+    return`<section class="dg" style="--fc:${FCOL[f]||"var(--line)"}"><div class="dg-h"><h3><span class="fdot"></span>${esc(f||"분야 없음")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-list">${l.map(d=>`<button type="button" class="drow" data-did="${esc(d.id)}" title="${esc([d.cat,d.cycle+(d.day?" "+d.day:"")+(d.time?" "+d.time:""),d.desc,d.memo].filter(Boolean).join(" · "))}"><span class="t">${esc(d.title)}</span><span class="o">${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</span></button>`).join("")}</div></section>`}).join("");
   const cal=list.filter(onCalendar),days=d=>d.cycle==="매일"?DAYS7:dayList(d);
   const chip=(d,day)=>`<div class="wchip${d.pending?" pending":""}" draggable="true" data-did="${esc(d.id)}" data-day="${day}" style="--fc:${FCOL[d.field]||"var(--line)"}" tabindex="0" role="button"><span class="t">${d.time?`<span class="tm">${esc(d.time)}</span> `:""}${d.field?`<span class="f">(${esc(d.field)})</span> `:""}${esc(d.title)}${d.cycle!=="매주"?` <span class="cy">${esc(d.cycle)}</span>`:""}</span><span class="o">${ownersHTML(d)}</span></div>`;
   const cell=(day,h)=>{const items=cal.filter(d=>days(d).includes(day)&&hourOf(d)===h).sort((a,b)=>String(a.time).localeCompare(String(b.time))||catRank(a.cat)-catRank(b.cat));
