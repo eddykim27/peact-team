@@ -823,7 +823,7 @@ function dutyModal(d,preset){const isNew=!d;const v=d||{field:"",cat:"",title:""
     <label>소요시간<input type="text" name="dur" value="${esc(v.dur)}"></label>
     <label class="full">설명<input type="text" name="desc" value="${esc(v.desc)}"></label>
     <fieldset class="scope full"><legend>카테고리 (여러 개 고를 수 있어요)</legend><div class="owners" id="catBox">${allCats().map(c=>`<label><input type="checkbox" name="cat" value="${esc(c)}" ${splitCats(v.cat).includes(c)?"checked":""}>${esc(c)}</label>`).join("")}</div><input type="text" id="catNew" placeholder="새 카테고리 이름 (쉼표로 여러 개)" style="margin-top:6px"></fieldset>
-    <fieldset class="scope full"><legend>담당 (여러 명 고를 수 있어요)</legend><div class="owners">${cols.map(n=>`<label><input type="checkbox" name="own" value="${esc(n)}" ${v.owners.includes(n)?"checked":""}>${esc(n)}</label>`).join("")}</div></fieldset>
+    <fieldset class="scope full"><legend>담당 (여러 명 고를 수 있어요)</legend><div class="owners">${cols.map(n=>`<label><input type="checkbox" name="own" value="${esc(n)}" ${v.owners.includes(n)?"checked":""}>${esc(n)}</label>`).join("")}</div><input type="text" id="ownNew" placeholder="다른 사람 이름 추가 (쉼표로 여러 명, 예: 기리, 은혁)" style="margin-top:6px"></fieldset>
     <label class="full">메모<input type="text" name="memo" value="${esc(v.memo)}"></label>
     ${d&&d.source?`<p class="meta full" style="margin:0">출처: ${esc(d.source)} · ${esc(d.id)}</p>`:""}
    </div>
@@ -836,7 +836,7 @@ function dutyModal(d,preset){const isNew=!d;const v=d||{field:"",cat:"",title:""
     const i=S.duties.indexOf(d);S.duties.splice(i,1);renderDutyBody();
     try{await write("deleteDuty",d.id);toast("업무를 지웠어요.");refreshSoon()}catch(e){S.duties.splice(i,0,d);renderDutyBody();toast(errText(e))}};
   f.onsubmit=async e=>{e.preventDefault();const g=n=>f.elements[n].value.trim();if(!g("title")){toast("업무 이름을 적어 주세요.");return}
-    const nv={id:d?d.id:"",field:g("field"),cat:[...new Set([...[...f.querySelectorAll('input[name="cat"]:checked')].map(x=>x.value),...splitCats(f.querySelector("#catNew").value)])].join(", "),title:g("title"),desc:g("desc"),cycle:g("cycle"),day:g("day"),time:g("time"),dur:g("dur"),owners:[...f.querySelectorAll('input[name="own"]:checked')].map(x=>x.value),memo:g("memo")};
+    const nv={id:d?d.id:"",field:g("field"),cat:[...new Set([...[...f.querySelectorAll('input[name="cat"]:checked')].map(x=>x.value),...splitCats(f.querySelector("#catNew").value)])].join(", "),title:g("title"),desc:g("desc"),cycle:g("cycle"),day:g("day"),time:g("time"),dur:g("dur"),owners:[...new Set([...f.querySelectorAll('input[name="own"]:checked')].map(x=>x.value).concat(splitNames(f.querySelector("#ownNew").value)))],memo:g("memo")};
     close();let undo;
     if(d){const prev={...d,owners:[...d.owners]};Object.assign(d,nv);undo=()=>Object.assign(d,prev)}
     else{const tmp={...nv,id:"tmp-"+Date.now(),pending:true,source:"페이지에서 추가"};S.duties.push(tmp);undo=()=>{S.duties=S.duties.filter(x=>x!==tmp)};nv._tmp=tmp}
