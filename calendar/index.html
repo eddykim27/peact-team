@@ -684,7 +684,7 @@ const cycRank=c=>c==="매일"?0:c==="매주"?1:/^월/.test(c)?2:/^연/.test(c)?3
 const dayRank=d=>{const i=DAYS7.indexOf(String(d).split(",")[0].trim());return i<0?9:i};
 /* 업무별 표의 3칸: 목요예배 / 메인 / 서브. 시트 N열(구분)이 비어 있으면 카테고리에 목요예배가 있으면 목요예배, 아니면 메인 */
 const GRPS=["목요예배","행사 메인","행사 서브","기타 메인","기타 서브"];
-const GRP_LABEL={"목요예배":"목요예배","행사 메인":"특별집회/행사/선교 · 메인","행사 서브":"특별집회/행사/선교 · 서브","기타 메인":"클래스9·앨범 등 · 메인","기타 서브":"클래스9·앨범 등 · 서브"};
+const GRP_LABEL={"목요예배":"목요예배","행사 메인":"특별집회/행사/선교 · 메인","행사 서브":"특별집회/행사/선교 · 서브","기타 메인":"그 외 · 메인","기타 서브":"그 외 · 서브"};
 const isEventCat=d=>splitCats(d.cat).some(c=>/행사|특별집회|선교/.test(c));
 const dutyGroup=d=>{if(GRPS.includes(d.grp))return d.grp;
   if(!d.grp&&splitCats(d.cat).includes("목요예배"))return"목요예배";if(d.grp==="목요예배")return"목요예배";
@@ -727,7 +727,7 @@ function ownersHTML(d){return d.owners.length?d.owners.map(pname).join(", "):`<s
 function dutyMap(list){
   const fs=[...FIELDS,...new Set(list.map(d=>d.field||"").filter(f=>!FIELDS.includes(f)))].filter(f=>list.some(d=>(d.field||"")===f));
   const card=d=>`<button type="button" class="drow" data-did="${esc(d.id)}" title="${esc([d.cat,d.cycle+(d.day?" "+d.day:"")+(d.time?" "+d.time:""),d.desc,d.memo].filter(Boolean).join(" · "))}"><span class="r1"><span class="t">${esc(d.title)}</span><span class="o">${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</span></span><span class="cats">${cycLabel(d)}${(splitCats(d.cat).length?splitCats(d.cat):["기타"]).map(c=>`<span class="ctag">${esc(c)}</span>`).join("")}</span></button>`;
-  const BOX=[["목요예배",[["목요예배",""]]],["특별집회/행사/선교",[["행사 메인","메인"],["행사 서브","서브"]]],["클래스9 · 앨범 · 기타",[["기타 메인","메인"],["기타 서브","서브"]]]];
+  const BOX=[["목요예배",[["목요예배",""]]],["특별집회/행사/선교",[["행사 메인","메인"],["행사 서브","서브"]]],["그 외",[["기타 메인","메인"],["기타 서브","서브"]]]];
   const wkSort=(a,b)=>dayRank(a.day)-dayRank(b.day)||String(a.time).localeCompare(String(b.time))||catRank(a.cat)-catRank(b.cat);
   const grid=fs.map(f=>{const l=list.filter(d=>(d.field||"")===f);
     return`<section class="dg" style="--fc:${FCOL[f]||"var(--line)"}"><div class="dg-h"><h3><span class="fdot"></span>${esc(f||"분야 없음")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-cols">${BOX.map(([bt,zs])=>{const tot=l.filter(d=>zs.some(z=>dutyGroup(d)===z[0])).length;
@@ -845,7 +845,7 @@ function renderDutyBody(){const root=document.getElementById("duRoot");if(!root)
   const all=S.duties.length,none=S.duties.filter(d=>!d.owners.length).length;
   root.querySelector("#duHelp").innerHTML=DU.mode==="board"
     ?`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 카드를 다른 사람 칸으로 끌어다 놓으면 담당이 바뀌어요. 여러 명이 같이 하는 업무는 위에서 <b>복사</b>를 고르거나 <kbd>Alt</kbd>(<kbd>⌥</kbd>)를 누른 채 놓으세요. 카드를 누르면 자세히 고칠 수 있어요. <span style="color:var(--now)">주황 테두리</span>는 지금 집회 TF 메인을 맡은 사람이에요.`
-    :`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 업무를 누르면 담당·주기·요일·시간을 고칠 수 있고, 아래 주간 캘린더에도 바로 반영돼요. 업무를 끌면 아래에 간사 이름이 떠요. 이름 위에 놓으면 담당이 바뀌고, 다른 칸(목요예배 / 특별집회·행사·선교 메인·서브 / 기타 메인·서브)에 놓으면 분야와 칸이, 주간 캘린더 칸에 놓으면 요일·시간이 바뀌어요. <button class="linkbtn" type="button" onclick="document.querySelector('.wk-panel').scrollIntoView({behavior:'smooth'})">주간 업무 캘린더로 ↓</button>`;
+    :`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 업무를 누르면 담당·주기·요일·시간을 고칠 수 있고, 아래 주간 캘린더에도 바로 반영돼요. 업무를 끌면 아래에 간사 이름이 떠요. 이름 위에 놓으면 담당이 바뀌고, 다른 칸(목요예배 / 특별집회·행사·선교 메인·서브 / 그 외 메인·서브)에 놓으면 분야와 칸이, 주간 캘린더 칸에 놓으면 요일·시간이 바뀌어요. <button class="linkbtn" type="button" onclick="document.querySelector('.wk-panel').scrollIntoView({behavior:'smooth'})">주간 업무 캘린더로 ↓</button>`;
   const body=root.querySelector("#duBody"),list=dutyFiltered();
   const prev=body.querySelector(".board");const sx=prev?prev.scrollLeft:0;const sy=[...body.querySelectorAll(".col-b")].map(c=>c.scrollTop);
   if(DU.mode==="map"){const wk=body.querySelector(".wk");const wx=wk?wk.parentElement.scrollLeft:0;body.innerHTML=`<div class="stack">${dutyMap(list)}</div>`;bindMap(body);return}
