@@ -258,7 +258,40 @@ body{margin:0}
 .mv-sel{display:none}
 @media (hover:none){.mv-sel{display:block;font-size:12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:2px 4px;margin-top:2px}}
 .wrap.wide{max-width:1720px}
-#duRoot,#duRoot>*,#duBody>*{min-width:0}
+#duRoot,#duRoot>*,#duBody>*,#duBody .stack>*{min-width:0}
+.dg{display:grid;gap:8px}
+.dg-h{display:flex;align-items:baseline;gap:8px}
+.dg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.dtile{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--fc,var(--line));border-radius:8px;padding:8px 10px;display:grid;gap:4px;text-align:left;font-size:13.5px;line-height:1.35;align-content:start}
+.dtile:hover{border-color:var(--accent);border-left-color:var(--fc,var(--accent))}
+.dtile .t{font-weight:500;word-break:keep-all;overflow-wrap:anywhere}
+.dtile .m{font-size:11.5px;color:var(--muted);display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center}
+.dtile .cy,.wchip .cy{font-family:var(--f-mono);font-size:10.5px;border-radius:4px;padding:0 5px;background:var(--bg);color:var(--ink)}
+.dtile .cy.w{background:var(--accent-soft)}
+.dtile .o{font-size:12.5px;border-top:1px dashed var(--line);padding-top:4px}
+.dtile.mini{font-size:12.5px;padding:6px 8px}
+.none{color:var(--bad)}
+.wk-panel{overflow:hidden}
+.wk{display:grid;grid-template-columns:64px repeat(7,minmax(130px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);overflow-x:auto;font-size:12px}
+.wk>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.wd{padding:6px;text-align:center;font-weight:600;background:var(--bg);position:sticky;top:0}
+.wd.now{background:var(--accent);color:var(--accent-ink)}
+.wh{padding:6px;color:var(--muted);text-align:right;background:var(--bg);font-family:var(--f-mono);font-size:11.5px;line-height:1.3}
+.wh small{font-family:var(--f-body);font-size:10px}
+.wh.head{background:var(--bg)}
+.wc{padding:3px;display:grid;gap:3px;align-content:start;min-height:30px;transition:background .1s}
+.wc.over{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-2px}
+.wchip{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--fc,var(--line));border-radius:5px;padding:3px 5px;display:grid;gap:1px;cursor:grab;line-height:1.3}
+.wchip:hover{border-color:var(--accent);border-left-color:var(--fc,var(--accent))}
+.wchip.drag{opacity:.4}.wchip.pending{opacity:.6}
+.wchip .t{word-break:keep-all;overflow-wrap:anywhere}
+.wchip .f{color:var(--muted)}
+.wchip .tm{font-family:var(--f-mono);font-size:10.5px;color:var(--accent);font-weight:600}
+.wchip .o{font-size:11px}
+.wk-etc{display:grid;gap:6px}
+.wk-etc h3{font-size:15px}
+.wk-etc-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
+
 #view{min-width:0}
 </style>
 </head>
@@ -277,10 +310,8 @@ body{margin:0}
   </header>
   <div id="status" class="banner err" hidden></div>
   <nav class="tabs" aria-label="보기">
-    <button type="button" data-go="overview" data-v="overview">전체 현황</button>
-    <button type="button" data-go="people" data-v="people">담당자별 할 일</button>
-    <button type="button" data-go="past" data-v="past" id="pastTab">지난 집회</button>
-    <button type="button" data-go="duty" data-v="duty">업무분장</button>
+    <button type="button" data-go="overview" data-v="overview">연간 캘린더</button>
+    <button type="button" data-go="duty" data-v="duty">간사 업무분장</button>
     <button type="button" data-go="new-event" data-v="new-event">+ 집회 추가</button>
   </nav>
   <main id="view"></main>
@@ -393,7 +424,7 @@ const isActive=ev=>{const w=win(ev);return w.s&&w.e&&w.s<=today&&today<=w.e};
 
 /* ---------- routing ---------- */
 function go(v){S.view=v;S.editing=null;render();window.scrollTo(0,0)}
-function render(){const v=S.view;document.querySelectorAll(".tabs [data-v]").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));
+function render(){const v=S.view;const tv=(v==="past"||v==="people"||v.startsWith("event-")||v.startsWith("edit-"))?"overview":v;document.querySelectorAll(".tabs [data-v]").forEach(a=>a.setAttribute("aria-current",a.dataset.v===tv?"page":"false"));
   const el=document.getElementById("view");
   if(!S.loaded){el.innerHTML=`<div class="panel empty">${S.err?"시트를 불러오지 못했어요. 위 안내를 확인해 주세요.":"시트에서 집회와 체크리스트를 불러오고 있어요…"}</div>`;return}
   const pt=document.getElementById("pastTab");if(pt)pt.textContent=`지난 집회 (${S.events.filter(isPast).length})`;
@@ -475,13 +506,13 @@ function fitCrew(){document.querySelectorAll(".crew-under[data-c]").forEach(x=>{
 window.addEventListener("resize",()=>{clearTimeout(window.__fc);window.__fc=setTimeout(fitCrew,100)});
 function isPast(e){const end=e.end||e.start;return !!end&&end<today}
 function renderPast(el){S.listView="past";const evs=S.events.filter(isPast).sort((a,b)=>(b.end||b.start)-(a.end||a.start));
-  el.innerHTML=`<section class="stack-s"><div class="row-head"><h2>지난 집회</h2><span class="meta">집회 날짜가 지난 집회를 최근 순으로 모았어요. 후작업처럼 남은 업무는 여기서 계속 체크할 수 있어요.</span></div>
+  el.innerHTML=`<section class="stack-s"><div class="row-head"><h2>지난 집회 보기</h2><span class="meta">집회 날짜가 지난 집회를 최근 순으로 모았어요. 후작업처럼 남은 업무는 여기서 계속 체크할 수 있어요.</span></div>
    <div class="cards">${evs.map(cardHTML).join("")||`<div class="panel empty">아직 지난 집회가 없어요.</div>`}</div></section>`}
 function renderOverview(el){S.listView="overview";
   const evs=S.events.filter(e=>!isPast(e)).sort((a,b)=>(a.start||Infinity)-(b.start||Infinity));
   const np=S.events.filter(isPast).length;
   el.innerHTML=`<div class="stack">${timelineHTML()}
-   <section class="stack-s"><div class="row-head"><h2>집회별 진행 현황</h2>${np?`<button class="linkbtn" type="button" data-go="past">지난 집회 ${np}개 보기 →</button>`:""}</div><div class="cards">${evs.map(cardHTML).join("")||`<div class="panel empty">${S.events.length?"예정된 집회가 없어요. 지난 집회는 '지난 집회' 탭에서 볼 수 있어요.":"집회목록 탭이 비어 있어요. '+ 집회 추가'로 첫 집회를 등록해 보세요."}</div>`}</div></section></div>`;
+   <section class="stack-s"><div class="row-head"><h2>집회별 진행 현황</h2>${np?`<button class="linkbtn" type="button" data-go="past">지난 집회 보기 (${np}) →</button>`:""}</div><div class="cards">${evs.map(cardHTML).join("")||`<div class="panel empty">${S.events.length?"예정된 집회가 없어요. 지난 집회는 '지난 집회' 탭에서 볼 수 있어요.":"집회목록 탭이 비어 있어요. '+ 집회 추가'로 첫 집회를 등록해 보세요."}</div>`}</div></section></div>`;
   el.querySelectorAll("[data-year]").forEach(b=>b.onclick=()=>{S.year=+b.dataset.year;render()});
   fitCrew();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitCrew);
   el.querySelectorAll("[data-tl]").forEach(b=>b.onclick=()=>{S.tlMode=b.dataset.tl;try{localStorage.setItem("pia-tl",S.tlMode)}catch(_){}render()})}
@@ -527,7 +558,7 @@ function bindTasks(el){
 function renderDetail(el,e){const ts=tasksOf(e.id),p=prog(ts),[dl,dc]=ddayLabel(e);
   const tplN=S.tpl.filter(t=>t.type==="공통"||t.type===e.type).length;
   el.innerHTML=`<div class="stack">
-   <div class="backrow"><button class="btn ghost" type="button" data-go="${isPast(e)?"past":"overview"}">← ${isPast(e)?"지난 집회":"전체 현황"}</button><button class="btn" type="button" data-go="edit-${esc(e.id)}">집회 정보 수정</button></div>
+   <div class="backrow"><button class="btn ghost" type="button" data-go="${isPast(e)?"past":"overview"}">← ${isPast(e)?"지난 집회 보기":"연간 캘린더"}</button><button class="btn" type="button" data-go="edit-${esc(e.id)}">집회 정보 수정</button></div>
    <div class="stack-s"><div class="title-row"><h1>${esc(e.name)}</h1><span class="dday ${dc}">${dl}</span>${e.type?`<span class="type">${esc(e.type)}</span>`:""}</div>
     <div class="info"><div><div class="k">일정</div>${md(e.start)}${e.end&&e.start&&e.end-e.start>0?" ~ "+md(e.end):""}</div>
      <div><div class="k">진행자</div>${peopleDL(e)}</div>
@@ -577,7 +608,7 @@ const CATS=["목요예배","블로그/카페","외부사역","FIC","클래스9",
 const CYCLES=["매주","매일","월 1회","월 1~2회","연 1회","연 1~2회","수시"];
 const DAYS7=["월","화","수","목","금","토","주일"];
 const NONE="__none__";
-const DU={mode:"board",field:"",cycle:"",q:"",copy:false,busy:0};
+const DU={mode:"map",field:"",cycle:"",q:"",copy:false,busy:0};
 function parseDuty(d){
   S.duties=(d.du||[]).slice(1).filter(r=>r[0]&&r[3]).map(r=>({id:r[0],field:r[1]||"",cat:r[2]||"",title:r[3]||"",desc:r[4]||"",cycle:r[5]||"수시",day:r[6]||"",time:r[7]||"",dur:r[8]||"",owners:splitNames(r[9]),memo:r[10]||"",source:r[11]||""}));
   S.staff=(d.st||[]).slice(1).filter(r=>String(r[0]||"").trim()).map(r=>({name:String(r[0]).trim(),ord:+r[1]||99,note:r[2]||""})).sort((a,b)=>a.ord-b.ord).map(x=>x.name)}
@@ -611,20 +642,56 @@ function dutyColumn(n,list){const isNone=n===NONE;const mine=list.filter(d=>isNo
     ${tf.map(x=>`<div class="tfb${x.main?"":" sub"}"><b>${esc(x.role)}</b> · ${esc(x.ev.name)} <span class="num">${esc(ddayLabel(x.ev)[0])}</span>${x.main?`<br>기본 업무 넘기기 검토`:""}</div>`).join("")}
    </div>
    <div class="col-b">${body||`<div class="col-empty">${isNone?"모든 업무에 담당이 있어요.":"여기로 업무를 끌어다 놓으세요."}</div>`}</div></section>`}
-function dutyMap(list){const cols=staffCols();let rows="",cat=null;
-  list.forEach(d=>{if(d.cat!==cat){cat=d.cat;rows+=`<tr class="grp"><th colspan="4">${esc(cat||"기타")} <span class="meta num">${list.filter(x=>x.cat===cat).length}</span></th></tr>`}
-    rows+=`<tr data-did="${esc(d.id)}"><td><span class="fdot" style="--fc:${FCOL[d.field]||"var(--line)"}"></span>${esc(d.title)}${d.desc?`<div class="meta">${esc(d.desc)}</div>`:""}</td><td class="meta">${esc(d.field)}</td><td>${esc(d.cycle)}${d.day?" "+esc(d.day):""}${d.time?" "+esc(d.time):""}</td><td>${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</td></tr>`});
+/* 업무별 표: 위에는 카테고리별 업무 + 담당, 아래는 주간 캘린더 (기존 '기본 업무별 타임라인'처럼) */
+const HOURS=[9,10,11,12,13,14,15,16,17,18,19,20,21,22,23];
+const dayList=d=>String(d.day||"").split(/[,\/·]/).map(x=>x.trim()).map(x=>x==="일"?"주일":x).filter(x=>DAYS7.includes(x));
+const onCalendar=d=>cycRank(d.cycle)<=2&&(d.cycle==="매일"||dayList(d).length>0);
+const hourOf=d=>{const m=/^(\d{1,2})/.exec(String(d.time||"").trim());return m?Math.min(23,Math.max(9,+m[1])):null};
+function ownersHTML(d){return d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}
+function dutyMap(list){
   const cats=[...new Set(list.map(d=>d.cat))];
-  const mx=`<div class="matrix"><table><thead><tr><th>카테고리 \\ 사람</th>${cols.map(n=>`<th>${pname(n)}</th>`).join("")}<th>미배정</th></tr></thead><tbody>${cats.map(c=>{const l=list.filter(d=>d.cat===c);const cell=v=>`<td class="${v?(v>=5?"h":""):"z"}">${v||"·"}</td>`;
-    return`<tr><td>${esc(c||"기타")}</td>${cols.map(n=>cell(l.filter(d=>d.owners.includes(n)).length)).join("")}${cell(l.filter(d=>!d.owners.length).length)}</tr>`}).join("")}</tbody></table></div>`;
-  return`<section class="panel"><h3>카테고리 × 사람</h3><p class="meta flush">칸의 숫자는 업무 개수예요. 업무 여러 명이 같이 하면 각자에게 한 번씩 세요.</p>${mx}</section>
-   <section class="panel" style="padding:0;overflow:auto"><table class="du-map"><thead><tr><th>업무</th><th>분야</th><th>주기</th><th>담당</th></tr></thead><tbody>${rows||`<tr><td colspan="4" class="meta">조건에 맞는 업무가 없어요.</td></tr>`}</tbody></table></section>`}
+  const grid=cats.map(c=>{const l=list.filter(d=>d.cat===c);
+    return`<section class="dg"><div class="dg-h"><h3>${esc(c||"기타")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-list">${l.map(d=>`<button type="button" class="dtile" data-did="${esc(d.id)}" style="--fc:${FCOL[d.field]||"var(--line)"}"><span class="t">${esc(d.title)}</span><span class="m">${cycLabel(d)}${d.field?`<span>${esc(d.field)}</span>`:""}</span><span class="o">${ownersHTML(d)}</span></button>`).join("")}</div></section>`}).join("");
+  const cal=list.filter(onCalendar),days=d=>d.cycle==="매일"?DAYS7:dayList(d);
+  const chip=(d,day)=>`<div class="wchip${d.pending?" pending":""}" draggable="true" data-did="${esc(d.id)}" data-day="${day}" style="--fc:${FCOL[d.field]||"var(--line)"}" tabindex="0" role="button"><span class="t">${d.time?`<span class="tm">${esc(d.time)}</span> `:""}${d.field?`<span class="f">(${esc(d.field)})</span> `:""}${esc(d.title)}${d.cycle!=="매주"?` <span class="cy">${esc(d.cycle)}</span>`:""}</span><span class="o">${ownersHTML(d)}</span></div>`;
+  const cell=(day,h)=>{const items=cal.filter(d=>days(d).includes(day)&&hourOf(d)===h).sort((a,b)=>String(a.time).localeCompare(String(b.time))||catRank(a.cat)-catRank(b.cat));
+    return`<div class="wc" data-day="${day}" data-hour="${h===null?"":h}">${items.map(d=>chip(d,day)).join("")}</div>`};
+  const td=WD[today.getDay()]==="일"?"주일":WD[today.getDay()];
+  const rowsH=[null,...HOURS].map(h=>`<div class="wh">${h===null?"종일<br><small>(시간 미정)</small>":h+"시"}</div>${DAYS7.map(day=>cell(day,h)).join("")}`).join("");
+  const noDay=list.filter(d=>!onCalendar(d)&&cycRank(d.cycle)<=3);
+  const groups=[["매주 · 요일 미정",noDay.filter(d=>cycRank(d.cycle)<=1)],["월 단위",noDay.filter(d=>cycRank(d.cycle)===2)],["연 단위",noDay.filter(d=>cycRank(d.cycle)===3)]].filter(g=>g[1].length);
+  return`<section class="stack-s">${grid||`<div class="panel empty">조건에 맞는 업무가 없어요.</div>`}</section>
+   <section class="panel wk-panel" style="scroll-margin-top:12px"><div class="row-head"><h2>주간 업무 캘린더</h2><span class="meta">주기가 매주·매일(월 단위 포함)이고 요일이 있는 업무예요. 칸을 옮기면 요일·시간이 바로 바뀌어요. 카드를 누르면 주기와 기한을 고칠 수 있어요.</span></div>
+    <div class="wk"><div class="wh head"></div>${DAYS7.map(day=>`<div class="wd${day===td?" now":""}">${day}</div>`).join("")}${rowsH}</div>
+    ${groups.map(([t,l])=>`<div class="wk-etc"><h3>${t} <span class="meta num">${l.length}</span></h3><div class="wk-etc-l">${l.map(d=>`<button type="button" class="dtile mini" data-did="${esc(d.id)}" style="--fc:${FCOL[d.field]||"var(--line)"}"><span class="t">${esc(d.title)}</span><span class="m">${cycLabel(d)}</span><span class="o">${ownersHTML(d)}</span></button>`).join("")}</div></div>`).join("")}
+    <p class="meta flush">수시 업무는 위 목록에서 볼 수 있어요.</p></section>`}
+function bindMap(body){
+  body.querySelectorAll("[data-did]").forEach(x=>x.addEventListener("click",()=>dutyModal(S.duties.find(d=>d.id===x.dataset.did))));
+  body.querySelectorAll(".wchip").forEach(c=>{
+    c.addEventListener("keydown",e=>{if(e.key==="Enter")dutyModal(S.duties.find(d=>d.id===c.dataset.did))});
+    c.addEventListener("dragstart",e=>{dragInfo={id:c.dataset.did,day:c.dataset.day,cal:true};c.classList.add("drag");DU.busy++;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",c.dataset.did)}catch(_){}});
+    c.addEventListener("dragend",()=>{c.classList.remove("drag");DU.busy=Math.max(0,DU.busy-1);body.querySelectorAll(".wc.over").forEach(x=>x.classList.remove("over"));dragInfo=null})});
+  body.querySelectorAll(".wc").forEach(w=>{
+    w.addEventListener("dragover",e=>{if(!dragInfo||!dragInfo.cal)return;e.preventDefault();w.classList.add("over")});
+    w.addEventListener("dragleave",e=>{if(!w.contains(e.relatedTarget))w.classList.remove("over")});
+    w.addEventListener("drop",e=>{e.preventDefault();w.classList.remove("over");if(!dragInfo||!dragInfo.cal)return;const{id,day}=dragInfo;dragInfo=null;
+      moveOnCalendar(id,day,w.dataset.day,w.dataset.hour===""?null:+w.dataset.hour)})})}
+async function moveOnCalendar(id,fromDay,toDay,hour){const d=S.duties.find(x=>x.id===id);if(!d)return;
+  const prev={day:d.day,time:d.time,cycle:d.cycle};
+  let ds=d.cycle==="매일"?[toDay]:dayList(d).map(x=>x===fromDay?toDay:x);ds=DAYS7.filter(x=>ds.includes(x));
+  const oldH=hourOf(d);const time=hour===null?"":(hour===oldH?d.time:hour+":00");
+  const next={day:ds.join(","),time,cycle:d.cycle==="매일"&&fromDay!==toDay?"매주":d.cycle};
+  if(next.day===prev.day&&next.time===prev.time&&next.cycle===prev.cycle)return;
+  Object.assign(d,next);renderDutyBody();
+  const save=v=>write("saveDuty",{id:d.id,field:d.field,cat:d.cat,title:d.title,desc:d.desc,cycle:v.cycle,day:v.day,time:v.time,dur:d.dur,owners:d.owners.join(", "),memo:d.memo});
+  dutyToast(`'${d.title}' → ${next.day||"요일 없음"} ${next.time||"(시간 미정)"}`,async()=>{Object.assign(d,prev);renderDutyBody();try{await save(prev);refreshSoon()}catch(e){toast(errText(e))}});
+  try{await save(next);refreshSoon()}catch(e){Object.assign(d,prev);renderDutyBody();toast(errText(e))}}
 function renderDuty(el){
   if(!S.duties){el.innerHTML=`<div class="panel empty">업무분장을 불러오려면 Apps Script를 새 버전으로 배포해 주세요. (시트에 '업무분장' 탭은 이미 있어요)</div>`;return}
   if(!el.querySelector("#duRoot")){
     el.innerHTML=`<div class="stack-s" id="duRoot">
      <div class="du-bar">
-      <div class="seg" role="group" aria-label="보기"><button type="button" data-dmode="board">사람별 보드</button><button type="button" data-dmode="map">업무별 표</button></div>
+      <div class="seg" role="group" aria-label="보기"><button type="button" data-dmode="map">업무별 표</button><button type="button" data-dmode="board">사람별 보드</button></div>
       <input type="search" id="duQ" placeholder="업무·사람 검색" aria-label="업무 검색" value="${esc(DU.q)}">
       <div class="chips" role="group" aria-label="분야">${["",...FIELDS].map(f=>`<button class="chip" type="button" data-dfield="${esc(f)}">${f?`<span class="fdot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${FCOL[f]};margin-right:5px"></span>`+esc(f):"전체 분야"}</button>`).join("")}</div>
       <div class="seg" role="group" aria-label="주기"><button type="button" data-dcyc="">전체</button><button type="button" data-dcyc="w">매주</button><button type="button" data-dcyc="p">월·연</button><button type="button" data-dcyc="r">수시</button></div>
@@ -647,13 +714,14 @@ function renderDutyBody(){const root=document.getElementById("duRoot");if(!root)
   root.querySelectorAll("[data-dfield]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dfield===DU.field));
   root.querySelectorAll("[data-dcyc]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dcyc===DU.cycle));
   root.querySelectorAll("[data-dcopy]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.dcopy==="1")===DU.copy));
+  const cs=root.querySelector("[data-dcopy]");if(cs)cs.parentElement.hidden=DU.mode!=="board";
   const all=S.duties.length,none=S.duties.filter(d=>!d.owners.length).length;
   root.querySelector("#duHelp").innerHTML=DU.mode==="board"
     ?`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 카드를 다른 사람 칸으로 끌어다 놓으면 담당이 바뀌어요. 여러 명이 같이 하는 업무는 위에서 <b>복사</b>를 고르거나 <kbd>Alt</kbd>(<kbd>⌥</kbd>)를 누른 채 놓으세요. 카드를 누르면 자세히 고칠 수 있어요. <span style="color:var(--now)">주황 테두리</span>는 지금 집회 TF 메인을 맡은 사람이에요.`
-    :`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 줄을 누르면 고칠 수 있어요.`;
+    :`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 업무를 누르면 담당·주기·요일·시간을 고칠 수 있고, 아래 주간 캘린더에도 바로 반영돼요. 담당을 끌어서 옮기려면 <b>사람별 보드</b>를 쓰세요. <button class="linkbtn" type="button" onclick="document.querySelector('.wk-panel').scrollIntoView({behavior:'smooth'})">주간 업무 캘린더로 ↓</button>`;
   const body=root.querySelector("#duBody"),list=dutyFiltered();
   const prev=body.querySelector(".board");const sx=prev?prev.scrollLeft:0;const sy=[...body.querySelectorAll(".col-b")].map(c=>c.scrollTop);
-  if(DU.mode==="map"){body.innerHTML=`<div class="stack-s">${dutyMap(list)}</div>`;body.querySelectorAll("tr[data-did]").forEach(tr=>tr.onclick=()=>dutyModal(S.duties.find(d=>d.id===tr.dataset.did)));return}
+  if(DU.mode==="map"){const wk=body.querySelector(".wk");const wx=wk?wk.parentElement.scrollLeft:0;body.innerHTML=`<div class="stack">${dutyMap(list)}</div>`;bindMap(body);return}
   body.innerHTML=`<div class="board">${[...staffCols(),NONE].map(n=>dutyColumn(n,list)).join("")}</div>`;
   const b=body.querySelector(".board");b.scrollLeft=sx;b.querySelectorAll(".col-b").forEach((c,i)=>{if(sy[i])c.scrollTop=sy[i]});
   bindBoard(b)}
