@@ -408,8 +408,8 @@ async function saveEvent(ev,f){const g=n=>f.elements[n].value.trim();if(!g("name
     else if(ev&&res&&res.regenerated)toast(`유형을 바꾸고 체크리스트 ${res.regenerated}개를 새로 셋팅했어요.`);
     else toast(ev?"집회 정보를 저장했어요.":"새 집회를 추가하고 템플릿 체크리스트를 셋팅했어요.");
     await load();go("event-"+(res&&res.id||res))}catch(e){toast(errText(e))}}
-function confirmBox(title,sub){return new Promise(res=>{const o=document.createElement("div");o.className="modal-bg";
-  o.innerHTML=`<div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mdl-t"><h3 id="mdl-t">${esc(title)}</h3>${sub?`<p class="meta">${esc(sub)}</p>`:""}<div class="row"><span class="grow"></span><button class="btn" type="button" data-a="no">아니요</button><button class="btn primary danger-bg" type="button" data-a="yes">네, 변경할게요</button></div></div>`;
+function confirmBox(title,sub,yes){return new Promise(res=>{const o=document.createElement("div");o.className="modal-bg";
+  o.innerHTML=`<div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mdl-t"><h3 id="mdl-t">${esc(title)}</h3>${sub?`<p class="meta">${esc(sub)}</p>`:""}<div class="row"><span class="grow"></span><button class="btn" type="button" data-a="no">아니요</button><button class="btn primary danger-bg" type="button" data-a="yes">${esc(yes||"네, 변경할게요")}</button></div></div>`;
   document.body.appendChild(o);const done=v=>{o.remove();res(v)};
   o.querySelector('[data-a="no"]').onclick=()=>done(false);o.querySelector('[data-a="yes"]').onclick=()=>done(true);
   o.onclick=e=>{if(e.target===o)done(false)};o.querySelector('[data-a="no"]').focus()})}
@@ -558,7 +558,7 @@ function bindTasks(el){
 function renderDetail(el,e){const ts=tasksOf(e.id),p=prog(ts),[dl,dc]=ddayLabel(e);
   const tplN=S.tpl.filter(t=>t.type==="공통"||t.type===e.type).length;
   el.innerHTML=`<div class="stack">
-   <div class="backrow"><button class="btn ghost" type="button" data-go="${isPast(e)?"past":"overview"}">← ${isPast(e)?"지난 집회 보기":"연간 캘린더"}</button><button class="btn" type="button" data-go="edit-${esc(e.id)}">집회 정보 수정</button></div>
+   <div class="backrow"><button class="btn ghost" type="button" data-go="${isPast(e)?"past":"overview"}">← ${isPast(e)?"지난 집회 보기":"연간 캘린더"}</button><span style="display:flex;gap:8px"><button class="btn" type="button" data-go="edit-${esc(e.id)}">집회 정보 수정</button><button class="btn" type="button" id="delEvBtn" style="color:var(--bad)">집회 삭제</button></span></div>
    <div class="stack-s"><div class="title-row"><h1>${esc(e.name)}</h1><span class="dday ${dc}">${dl}</span>${e.type?`<span class="type">${esc(e.type)}</span>`:""}</div>
     <div class="info"><div><div class="k">일정</div>${md(e.start)}${e.end&&e.start&&e.end-e.start>0?" ~ "+md(e.end):""}</div>
      <div><div class="k">진행자</div>${peopleDL(e)}</div>
@@ -785,6 +785,11 @@ function dutyModal(d,preset){const isNew=!d;const v=d||{field:"",cat:"",title:""
     try{const id=await write("saveDuty",{...nv,owners:nv.owners.join(", "),_tmp:undefined});if(nv._tmp){nv._tmp.id=id;nv._tmp.pending=false;renderDutyBody()}toast("시트에 저장했어요.");refreshSoon()}
     catch(err){undo();renderDutyBody();toast(errText(err))}}}
 
+document.addEventListener("click",ev=>{if(ev.target.closest("#delEvBtn")){const id=S.view.slice(6),e=S.events.find(x=>x.id===id);if(e)delEvent(e)}});
+async function delEvent(e){const n=tasksOf(e.id).length;
+  if(!await confirmBox(`'${e.name}' 집회를 삭제할까요?`,`집회목록에서 지워지고, 이 집회의 체크리스트 업무 ${n}개도 함께 지워져요. 되돌릴 수 없어요.`,"삭제할게요"))return;
+  const evs=S.events,ts=S.tasks;S.events=S.events.filter(x=>x!==e);S.tasks=S.tasks.filter(t=>t.ev!==e.id);go(isPast(e)?"past":"overview");
+  try{await write("deleteEvent",e.id);toast("집회를 삭제했어요.");refreshSoon()}catch(err){S.events=evs;S.tasks=ts;render();toast(errText(err))}}
 document.addEventListener("click",ev=>{const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go)}});
 document.getElementById("refresh").onclick=async()=>{await load();toast("시트를 다시 불러왔어요.")};
 {const c=readCache();if(c){try{parse(c);S.cached=true}catch(_){}}}

@@ -19,7 +19,7 @@ const TAB_ST = '간사목록';
 /* Netlify 페이지(fiaoffice.netlify.app/calendar/)에서 부르는 API
    - GET  ?action=all            → 집회·체크리스트·템플릿 전체
    - POST {fn, args}  (text/plain) → 아래 API_FNS 함수 실행 */
-const API_FNS = { setDone, saveTask, deleteTask, generateChecklist, saveEvent, addCommonTask, setDutyOwners, saveDuty, deleteDuty };
+const API_FNS = { setDone, saveTask, deleteTask, generateChecklist, saveEvent, addCommonTask, setDutyOwners, saveDuty, deleteDuty, deleteEvent };
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -426,6 +426,18 @@ function deleteDuty(id) {
   return withLock_(() => {
     const sh = dutySheet_(), r = findRow_(sh, id);
     if (r > 0) sh.deleteRow(r);
+    return true;
+  });
+}
+
+/* 집회 삭제: 집회목록 행 + 그 집회의 체크리스트 업무 모두 */
+function deleteEvent(id) {
+  if (!id) throw new Error('집회 ID가 없어요.');
+  return withLock_(() => {
+    const ev = ss_().getSheetByName(TAB_EV), r = findRow_(ev, id);
+    if (r < 0) throw new Error('집회를 찾지 못했어요. 이미 지워졌을 수 있어요.');
+    deleteEventTasks_(id);
+    ev.deleteRow(r);
     return true;
   });
 }
