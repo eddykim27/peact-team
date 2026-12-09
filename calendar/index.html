@@ -265,10 +265,12 @@ body{margin:0}
 .dg-h h3{display:flex;align-items:center;gap:8px}
 .dg-h .fdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--fc)}
 
-.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:40;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;max-width:calc(100vw - 24px);background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:8px 10px;box-shadow:0 8px 30px rgba(0,0,0,.22)}
-.dock-l{font-size:12px;color:var(--muted);width:100%;text-align:center}
+.dock{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:40;display:flex;flex-direction:column;gap:5px;align-items:stretch;max-height:calc(100vh - 240px);overflow-y:auto;background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.22);width:132px}
+.dock-l{font-size:11.5px;color:var(--muted);text-align:center;margin-top:4px;line-height:1.35}
 .dock-l kbd{font-family:var(--f-mono);font-size:10.5px;border:1px solid var(--line);border-radius:4px;padding:0 3px}
-.dock-c{border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-size:15px;min-width:64px;text-align:center;background:var(--bg)}
+.dock-c{border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:14px;text-align:center;background:var(--bg)}
+.dock-f{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
+.dock-f .fdot{width:8px;height:8px;border-radius:50%;background:var(--fc);display:inline-block}
 .dock-c.over{border-color:var(--accent);background:var(--accent-soft);transform:scale(1.08)}
 .dock-c.over.copy{border-style:dashed}
 .dg.over{outline:2px dashed var(--fc);outline-offset:4px;border-radius:8px}
@@ -734,16 +736,25 @@ function bindMap(body){
   body.querySelectorAll(".dg-col").forEach(col=>zone(col,(info,cp,e)=>dropInColumn(info.id,col,e.clientY)));
 }
 function dragBegin(dock){if(!DU.dragging){DU.dragging=true;DU.busy++}if(dock)showDock(true)}
-function dragDone(){clearInsert();if(DU.dragging){DU.dragging=false;DU.busy=Math.max(0,DU.busy-1)}showDock(false);document.querySelectorAll(".over").forEach(o=>o.classList.remove("over","copy"))}
+function dragDone(){clearInsert();asV=0;if(DU.dragging){DU.dragging=false;DU.busy=Math.max(0,DU.busy-1)}showDock(false);document.querySelectorAll(".over").forEach(o=>o.classList.remove("over","copy"))}
 function zone(el,onDrop,copyable){
     el.addEventListener("dragover",e=>{if(!dragInfo)return;e.preventDefault();e.stopPropagation();if(el.classList.contains("dg-col"))markInsert(el,e.clientY);const cp=copyable&&(DU.copy||e.altKey||e.ctrlKey);e.dataTransfer.dropEffect=cp?"copy":"move";el.classList.add("over");el.classList.toggle("copy",!!cp)});
     el.addEventListener("dragleave",e=>{if(!el.contains(e.relatedTarget)){el.classList.remove("over","copy");clearInsert()}});
     el.addEventListener("drop",e=>{e.preventDefault();e.stopPropagation();el.classList.remove("over","copy");clearInsert();if(!dragInfo)return;const info=dragInfo;dragInfo=null;dragDone();onDrop(info,copyable&&(DU.copy||e.altKey||e.ctrlKey),e)})}
 function showDock(on){let k=document.getElementById("duDock");
   if(!k){k=document.createElement("div");k.id="duDock";k.className="dock";document.body.appendChild(k)}
-  if(on){k.innerHTML=`<span class="dock-l">여기에 놓으면 담당 변경${DU.copy?" (복사)":""} · <kbd>Alt</kbd> 누르면 복사</span>${[...staffCols(),NONE].map(n=>`<div class="dock-c" data-dock="${esc(n)}">${n===NONE?`<span class="none">미배정</span>`:pname(n)}</div>`).join("")}`;
-    k.hidden=false;k.querySelectorAll("[data-dock]").forEach(c=>zone(c,(info,cp)=>assignTo(info.id,c.dataset.dock,cp),true))}
+  if(on){const fields=DU.mode==="map"?[...FIELDS]:[];
+    k.innerHTML=`<div class="dock-l">담당 바꾸기${DU.copy?" (복사)":""}<br><small><kbd>Alt</kbd> 누르면 복사</small></div>${[...staffCols(),NONE].map(n=>`<div class="dock-c" data-dock="${esc(n)}">${n===NONE?`<span class="none">미배정</span>`:pname(n)}</div>`).join("")}
+      ${fields.length?`<div class="dock-l">분야로 보내기</div>${fields.map(f=>`<div class="dock-c dock-f" data-dockf="${esc(f)}" style="--fc:${FCOL[f]}"><span class="fdot"></span>${esc(f)}</div>`).join("")}`:""}`;
+    k.hidden=false;k.querySelectorAll("[data-dock]").forEach(c=>zone(c,(info,cp)=>assignTo(info.id,c.dataset.dock,cp),true));
+    k.querySelectorAll("[data-dockf]").forEach(c=>zone(c,info=>{const d=S.duties.find(x=>x.id===info.id);if(d&&d.field!==c.dataset.dockf)saveDutyChange(d,{field:c.dataset.dockf},`'${d.title}' → 분야 ${c.dataset.dockf}`)}))}
   else k.hidden=true}
+/* 끄는 중에는 마우스 휠이 안 먹는 브라우저가 많아서, 화면 위·아래 끝으로 가져가면 자동으로 스크롤 */
+let asV=0,asRaf=0;
+function asLoop(){if(!DU.dragging||!asV){asRaf=0;return}window.scrollBy(0,asV);asRaf=requestAnimationFrame(asLoop)}
+document.addEventListener("dragover",e=>{if(!DU.dragging)return;const E=110,y=e.clientY,h=window.innerHeight;
+  asV=y<E?-Math.ceil((E-y)/5)-2:y>h-E?Math.ceil((y-(h-E))/5)+2:0;if(asV&&!asRaf)asRaf=requestAnimationFrame(asLoop)});
+document.addEventListener("wheel",e=>{if(DU.dragging)window.scrollBy(0,e.deltaY)},{passive:true});
 async function saveDutyChange(d,next,msg){const prev={};Object.keys(next).forEach(k=>prev[k]=Array.isArray(d[k])?[...d[k]]:d[k]);
   Object.assign(d,next);renderDutyBody();
   const save=()=>write("saveDuty",{id:d.id,field:d.field,cat:d.cat,title:d.title,desc:d.desc,cycle:d.cycle,day:d.day,time:d.time,dur:d.dur,owners:d.owners.join(", "),memo:d.memo});
