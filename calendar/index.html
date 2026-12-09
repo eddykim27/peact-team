@@ -264,6 +264,15 @@ body{margin:0}
 .dg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 8px}
 .dg-h h3{display:flex;align-items:center;gap:8px}
 .dg-h .fdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--fc)}
+
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:40;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;max-width:calc(100vw - 24px);background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:8px 10px;box-shadow:0 8px 30px rgba(0,0,0,.22)}
+.dock-l{font-size:12px;color:var(--muted);width:100%;text-align:center}
+.dock-l kbd{font-family:var(--f-mono);font-size:10.5px;border:1px solid var(--line);border-radius:4px;padding:0 3px}
+.dock-c{border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-size:15px;min-width:64px;text-align:center;background:var(--bg)}
+.dock-c.over{border-color:var(--accent);background:var(--accent-soft);transform:scale(1.08)}
+.dock-c.over.copy{border-style:dashed}
+.dg.over{outline:2px dashed var(--fc);outline-offset:4px;border-radius:8px}
+.drow{cursor:grab}.drow.drag{opacity:.4}
 .dg-sub{grid-column:1/-1;font-size:12px;color:var(--muted);font-weight:600;margin-top:6px;padding-bottom:2px;border-bottom:1px dashed var(--line)}
 .dg-sub:first-child{margin-top:0}
 .dg-sub .num{font-weight:400}
@@ -660,7 +669,7 @@ function ownersHTML(d){return d.owners.length?d.owners.map(pname).join(", "):`<s
 function dutyMap(list){
   const fs=[...FIELDS,...new Set(list.map(d=>d.field).filter(f=>!FIELDS.includes(f)))];
   const grid=fs.map(f=>{const l=list.filter(d=>(d.field||"")===f||(!f&&!d.field));if(!l.length)return"";
-    return`<section class="dg" style="--fc:${FCOL[f]||"var(--line)"}"><div class="dg-h"><h3><span class="fdot"></span>${esc(f||"분야 없음")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-list">${l.map((d,i)=>`${i===0||l[i-1].cat!==d.cat?`<div class="dg-sub">${esc(d.cat||"기타")} <span class="num">${l.filter(x=>x.cat===d.cat).length}</span></div>`:""}<button type="button" class="drow" data-did="${esc(d.id)}" title="${esc([d.cat,d.cycle+(d.day?" "+d.day:"")+(d.time?" "+d.time:""),d.desc,d.memo].filter(Boolean).join(" · "))}"><span class="t">${esc(d.title)}</span><span class="o">${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</span></button>`).join("")}</div></section>`}).join("");
+    return`<section class="dg" data-field="${esc(f)}" style="--fc:${FCOL[f]||"var(--line)"}"><div class="dg-h"><h3><span class="fdot"></span>${esc(f||"분야 없음")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-list">${l.map((d,i)=>`${i===0||l[i-1].cat!==d.cat?`<div class="dg-sub">${esc(d.cat||"기타")} <span class="num">${l.filter(x=>x.cat===d.cat).length}</span></div>`:""}<button type="button" class="drow" data-did="${esc(d.id)}" title="${esc([d.cat,d.cycle+(d.day?" "+d.day:"")+(d.time?" "+d.time:""),d.desc,d.memo].filter(Boolean).join(" · "))}"><span class="t">${esc(d.title)}</span><span class="o">${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</span></button>`).join("")}</div></section>`}).join("");
   const cal=list.filter(onCalendar),days=d=>d.cycle==="매일"?DAYS7:dayList(d);
   const chip=(d,day)=>`<div class="wchip${d.pending?" pending":""}" draggable="true" data-did="${esc(d.id)}" data-day="${day}" style="--fc:${FCOL[d.field]||"var(--line)"}" tabindex="0" role="button"><span class="t">${d.time?`<span class="tm">${esc(d.time)}</span> `:""}${d.field?`<span class="f">(${esc(d.field)})</span> `:""}${esc(d.title)}${d.cycle!=="매주"?` <span class="cy">${esc(d.cycle)}</span>`:""}</span><span class="o">${ownersHTML(d)}</span></div>`;
   const cell=(day,h)=>{const items=cal.filter(d=>days(d).includes(day)&&hourOf(d)===h).sort((a,b)=>String(a.time).localeCompare(String(b.time))||catRank(a.cat)-catRank(b.cat));
@@ -675,21 +684,42 @@ function dutyMap(list){
     ${groups.map(([t,l])=>`<div class="wk-etc"><h3>${t} <span class="meta num">${l.length}</span></h3><div class="wk-etc-l">${l.map(d=>`<button type="button" class="dtile mini" data-did="${esc(d.id)}" style="--fc:${FCOL[d.field]||"var(--line)"}"><span class="t">${esc(d.title)}</span><span class="m">${cycLabel(d)}</span><span class="o">${ownersHTML(d)}</span></button>`).join("")}</div></div>`).join("")}
     <p class="meta flush">수시 업무는 위 목록에서 볼 수 있어요.</p></section>`}
 function bindMap(body){
-  body.querySelectorAll("[data-did]").forEach(x=>x.addEventListener("click",()=>dutyModal(S.duties.find(d=>d.id===x.dataset.did))));
-  body.querySelectorAll(".wchip").forEach(c=>{
-    c.addEventListener("keydown",e=>{if(e.key==="Enter")dutyModal(S.duties.find(d=>d.id===c.dataset.did))});
-    c.addEventListener("dragstart",e=>{dragInfo={id:c.dataset.did,day:c.dataset.day,cal:true};c.classList.add("drag");DU.busy++;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",c.dataset.did)}catch(_){}});
-    c.addEventListener("dragend",()=>{c.classList.remove("drag");DU.busy=Math.max(0,DU.busy-1);body.querySelectorAll(".wc.over").forEach(x=>x.classList.remove("over"));dragInfo=null})});
-  body.querySelectorAll(".wc").forEach(w=>{
-    w.addEventListener("dragover",e=>{if(!dragInfo||!dragInfo.cal)return;e.preventDefault();w.classList.add("over")});
-    w.addEventListener("dragleave",e=>{if(!w.contains(e.relatedTarget))w.classList.remove("over")});
-    w.addEventListener("drop",e=>{e.preventDefault();w.classList.remove("over");if(!dragInfo||!dragInfo.cal)return;const{id,day}=dragInfo;dragInfo=null;
-      moveOnCalendar(id,day,w.dataset.day,w.dataset.hour===""?null:+w.dataset.hour)})})}
+  body.querySelectorAll("[data-did]").forEach(x=>{
+    x.addEventListener("click",()=>{if(x._dragged){x._dragged=false;return}dutyModal(S.duties.find(d=>d.id===x.dataset.did))});
+    x.setAttribute("draggable","true");
+    x.addEventListener("keydown",e=>{if(e.key==="Enter"&&x.tagName!=="BUTTON")dutyModal(S.duties.find(d=>d.id===x.dataset.did))});
+    x.addEventListener("dragstart",e=>{x._dragged=true;dragInfo={id:x.dataset.did,day:x.dataset.day||null,cal:true,list:true};x.classList.add("drag");dragBegin(true);
+      e.dataTransfer.effectAllowed="copyMove";try{e.dataTransfer.setData("text/plain",x.dataset.did)}catch(_){}});
+    x.addEventListener("dragend",()=>{setTimeout(()=>x._dragged=false,0);x.classList.remove("drag");dragDone();body.querySelectorAll(".over").forEach(o=>o.classList.remove("over","copy"));dragInfo=null})});
+  body.querySelectorAll(".wc").forEach(w=>zone(w,info=>moveOnCalendar(info.id,info.day,w.dataset.day,w.dataset.hour===""?null:+w.dataset.hour)));
+  body.querySelectorAll(".dg[data-field]").forEach(sec=>zone(sec,info=>changeField(info.id,sec.dataset.field)));
+}
+function dragBegin(dock){if(!DU.dragging){DU.dragging=true;DU.busy++}if(dock)showDock(true)}
+function dragDone(){if(DU.dragging){DU.dragging=false;DU.busy=Math.max(0,DU.busy-1)}showDock(false);document.querySelectorAll(".over").forEach(o=>o.classList.remove("over","copy"))}
+function zone(el,onDrop,copyable){
+    el.addEventListener("dragover",e=>{if(!dragInfo)return;e.preventDefault();e.stopPropagation();const cp=copyable&&(DU.copy||e.altKey||e.ctrlKey);e.dataTransfer.dropEffect=cp?"copy":"move";el.classList.add("over");el.classList.toggle("copy",!!cp)});
+    el.addEventListener("dragleave",e=>{if(!el.contains(e.relatedTarget))el.classList.remove("over","copy")});
+    el.addEventListener("drop",e=>{e.preventDefault();e.stopPropagation();el.classList.remove("over","copy");if(!dragInfo)return;const info=dragInfo;dragInfo=null;dragDone();onDrop(info,copyable&&(DU.copy||e.altKey||e.ctrlKey))})}
+function showDock(on){let k=document.getElementById("duDock");
+  if(!k){k=document.createElement("div");k.id="duDock";k.className="dock";document.body.appendChild(k)}
+  if(on){k.innerHTML=`<span class="dock-l">여기에 놓으면 담당 변경${DU.copy?" (복사)":""} · <kbd>Alt</kbd> 누르면 복사</span>${[...staffCols(),NONE].map(n=>`<div class="dock-c" data-dock="${esc(n)}">${n===NONE?`<span class="none">미배정</span>`:pname(n)}</div>`).join("")}`;
+    k.hidden=false;k.querySelectorAll("[data-dock]").forEach(c=>zone(c,(info,cp)=>assignTo(info.id,c.dataset.dock,cp),true))}
+  else k.hidden=true}
+async function saveDutyChange(d,next,msg){const prev={};Object.keys(next).forEach(k=>prev[k]=Array.isArray(d[k])?[...d[k]]:d[k]);
+  Object.assign(d,next);renderDutyBody();
+  const save=()=>write("saveDuty",{id:d.id,field:d.field,cat:d.cat,title:d.title,desc:d.desc,cycle:d.cycle,day:d.day,time:d.time,dur:d.dur,owners:d.owners.join(", "),memo:d.memo});
+  dutyToast(msg,async()=>{Object.assign(d,prev);renderDutyBody();try{await save();refreshSoon()}catch(e){toast(errText(e))}});
+  try{await save();refreshSoon()}catch(e){Object.assign(d,prev);renderDutyBody();toast(errText(e))}}
+function assignTo(id,who,copy){const d=S.duties.find(x=>x.id===id);if(!d)return;
+  let next=who===NONE?[]:copy?[...new Set([...d.owners,who])]:[who];
+  if(next.join()===d.owners.join())return;
+  saveDutyChange(d,{owners:next},who===NONE?`'${d.title}' → 미배정`:copy?`'${d.title}'을(를) ${who}에게도 복사했어요.`:`'${d.title}' → ${who}`)}
+function changeField(id,f){const d=S.duties.find(x=>x.id===id);if(!d||d.field===f)return;saveDutyChange(d,{field:f},`'${d.title}' → 분야 ${f}`)}
 async function moveOnCalendar(id,fromDay,toDay,hour){const d=S.duties.find(x=>x.id===id);if(!d)return;
   const prev={day:d.day,time:d.time,cycle:d.cycle};
-  let ds=d.cycle==="매일"?[toDay]:dayList(d).map(x=>x===fromDay?toDay:x);ds=DAYS7.filter(x=>ds.includes(x));
+  const cur=dayList(d);let ds=d.cycle==="매일"?[toDay]:fromDay?cur.map(x=>x===fromDay?toDay:x):(cur.length>1?[...cur,toDay]:[toDay]);ds=DAYS7.filter(x=>ds.includes(x));
   const oldH=hourOf(d);const time=hour===null?"":(hour===oldH?d.time:hour+":00");
-  const next={day:ds.join(","),time,cycle:d.cycle==="매일"&&fromDay!==toDay?"매주":d.cycle};
+  const next={day:ds.join(","),time,cycle:(d.cycle==="매일"&&fromDay!==toDay)||cycRank(d.cycle)>2?"매주":d.cycle};
   if(next.day===prev.day&&next.time===prev.time&&next.cycle===prev.cycle)return;
   Object.assign(d,next);renderDutyBody();
   const save=v=>write("saveDuty",{id:d.id,field:d.field,cat:d.cat,title:d.title,desc:d.desc,cycle:v.cycle,day:v.day,time:v.time,dur:d.dur,owners:d.owners.join(", "),memo:d.memo});
@@ -723,11 +753,11 @@ function renderDutyBody(){const root=document.getElementById("duRoot");if(!root)
   root.querySelectorAll("[data-dfield]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dfield===DU.field));
   root.querySelectorAll("[data-dcyc]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dcyc===DU.cycle));
   root.querySelectorAll("[data-dcopy]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.dcopy==="1")===DU.copy));
-  const cs=root.querySelector("[data-dcopy]");if(cs)cs.parentElement.hidden=DU.mode!=="board";
+  const cs=root.querySelector("[data-dcopy]");
   const all=S.duties.length,none=S.duties.filter(d=>!d.owners.length).length;
   root.querySelector("#duHelp").innerHTML=DU.mode==="board"
     ?`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 카드를 다른 사람 칸으로 끌어다 놓으면 담당이 바뀌어요. 여러 명이 같이 하는 업무는 위에서 <b>복사</b>를 고르거나 <kbd>Alt</kbd>(<kbd>⌥</kbd>)를 누른 채 놓으세요. 카드를 누르면 자세히 고칠 수 있어요. <span style="color:var(--now)">주황 테두리</span>는 지금 집회 TF 메인을 맡은 사람이에요.`
-    :`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 업무를 누르면 담당·주기·요일·시간을 고칠 수 있고, 아래 주간 캘린더에도 바로 반영돼요. 담당을 끌어서 옮기려면 <b>사람별 보드</b>를 쓰세요. <button class="linkbtn" type="button" onclick="document.querySelector('.wk-panel').scrollIntoView({behavior:'smooth'})">주간 업무 캘린더로 ↓</button>`;
+    :`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 업무를 누르면 담당·주기·요일·시간을 고칠 수 있고, 아래 주간 캘린더에도 바로 반영돼요. 업무를 끌면 아래에 간사 이름이 떠요. 이름 위에 놓으면 담당이 바뀌고, 다른 분야 묶음에 놓으면 분야가, 주간 캘린더 칸에 놓으면 요일·시간이 바뀌어요. <button class="linkbtn" type="button" onclick="document.querySelector('.wk-panel').scrollIntoView({behavior:'smooth'})">주간 업무 캘린더로 ↓</button>`;
   const body=root.querySelector("#duBody"),list=dutyFiltered();
   const prev=body.querySelector(".board");const sx=prev?prev.scrollLeft:0;const sy=[...body.querySelectorAll(".col-b")].map(c=>c.scrollTop);
   if(DU.mode==="map"){const wk=body.querySelector(".wk");const wx=wk?wk.parentElement.scrollLeft:0;body.innerHTML=`<div class="stack">${dutyMap(list)}</div>`;bindMap(body);return}
@@ -737,15 +767,15 @@ function renderDutyBody(){const root=document.getElementById("duRoot");if(!root)
 let dragInfo=null;
 function bindBoard(b){
   b.querySelectorAll(".dcard").forEach(c=>{
-    c.addEventListener("dragstart",e=>{dragInfo={id:c.dataset.did,from:c.dataset.from};c.classList.add("drag");DU.busy++;e.dataTransfer.effectAllowed="copyMove";try{e.dataTransfer.setData("text/plain",c.dataset.did)}catch(_){}});
-    c.addEventListener("dragend",()=>{c.classList.remove("drag");DU.busy=Math.max(0,DU.busy-1);b.querySelectorAll(".col.over").forEach(x=>x.classList.remove("over","copy"));dragInfo=null});
+    c.addEventListener("dragstart",e=>{dragInfo={id:c.dataset.did,from:c.dataset.from};c.classList.add("drag");dragBegin(false);e.dataTransfer.effectAllowed="copyMove";try{e.dataTransfer.setData("text/plain",c.dataset.did)}catch(_){}});
+    c.addEventListener("dragend",()=>{c.classList.remove("drag");dragDone();b.querySelectorAll(".col.over").forEach(x=>x.classList.remove("over","copy"));dragInfo=null});
     c.addEventListener("click",e=>{if(e.target.closest("select"))return;dutyModal(S.duties.find(d=>d.id===c.dataset.did))});
     c.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target===c)dutyModal(S.duties.find(d=>d.id===c.dataset.did))})});
   b.querySelectorAll(".mv-sel").forEach(s=>{s.onclick=e=>e.stopPropagation();s.onchange=()=>{if(s.value)moveDuty(s.dataset.mv,s.dataset.from,s.value,false)}});
   b.querySelectorAll(".col").forEach(col=>{
     col.addEventListener("dragover",e=>{if(!dragInfo)return;e.preventDefault();const cp=DU.copy||e.altKey||e.ctrlKey;e.dataTransfer.dropEffect=cp?"copy":"move";col.classList.add("over");col.classList.toggle("copy",cp)});
     col.addEventListener("dragleave",e=>{if(!col.contains(e.relatedTarget))col.classList.remove("over","copy")});
-    col.addEventListener("drop",e=>{e.preventDefault();col.classList.remove("over","copy");if(!dragInfo)return;const{id,from}=dragInfo;dragInfo=null;moveDuty(id,from,col.dataset.col,DU.copy||e.altKey||e.ctrlKey)})});
+    col.addEventListener("drop",e=>{e.preventDefault();col.classList.remove("over","copy");if(!dragInfo)return;const{id,from}=dragInfo;dragInfo=null;dragDone();moveDuty(id,from,col.dataset.col,DU.copy||e.altKey||e.ctrlKey)})});
   b.querySelectorAll(".col-h [data-addduty]").forEach(x=>x.onclick=()=>dutyModal(null,x.dataset.addduty))}
 async function moveDuty(id,from,to,copy){const d=S.duties.find(x=>x.id===id);if(!d||from===to)return;
   const prev=[...d.owners];let next=prev.filter(o=>copy?true:o!==from);
