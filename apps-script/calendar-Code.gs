@@ -422,6 +422,7 @@ function saveDuty(d) {
     }
     sh.getRange(r, 8, 1, 2).setNumberFormat('@');
     sh.getRange(r, 2, 1, 10).setValues([row]);
+    if (d.grp !== undefined) { if (sh.getRange(1, 14).getValue() === '') sh.getRange(1, 14).setValue('구분'); sh.getRange(r, 14).setValue(d.grp || ''); }
     return id;
   });
 }
