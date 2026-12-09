@@ -288,6 +288,14 @@ body{margin:0}
 .mx-c .drow{padding:4px 7px;font-size:12.5px}
 .mx-c .drow .t{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .mx-c .drow .o{font-size:11.5px}
+
+.dg-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+@media (max-width:860px){.dg-cols{grid-template-columns:1fr}}
+.dg-col{display:grid;gap:4px;align-content:start;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:60px}
+.dg-col.over{background:var(--accent-soft);outline:2px dashed var(--fc);outline-offset:-2px}
+.dg-ct{font-size:12.5px;font-weight:600;color:var(--ink);padding:0 2px 4px}
+.dg-ct .num{font-weight:400;color:var(--muted)}
+.dg-col .col-empty{padding:10px}
 .dg-sub{grid-column:1/-1;font-size:12px;color:var(--muted);font-weight:600;margin-top:6px;padding-bottom:2px;border-bottom:1px dashed var(--line)}
 .dg-sub:first-child{margin-top:0}
 .dg-sub .num{font-weight:400}
@@ -303,8 +311,8 @@ body{margin:0}
 .dtile:hover{border-color:var(--accent);border-left-color:var(--fc,var(--accent))}
 .dtile .t{font-weight:500;word-break:keep-all;overflow-wrap:anywhere}
 .dtile .m{font-size:11.5px;color:var(--muted);display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center}
-.dtile .cy,.wchip .cy{font-family:var(--f-mono);font-size:10.5px;border-radius:4px;padding:0 5px;background:var(--bg);color:var(--ink)}
-.dtile .cy.w{background:var(--accent-soft)}
+.drow .cy,.dtile .cy,.wchip .cy{font-family:var(--f-mono);font-size:10.5px;border-radius:4px;padding:0 5px;background:var(--bg);color:var(--ink)}
+.drow .cy.w,.dtile .cy.w{background:var(--accent-soft)}
 .dtile .o{font-size:12.5px;border-top:1px dashed var(--line);padding-top:4px}
 .dtile.mini{font-size:12.5px;padding:6px 8px}
 .none{color:var(--bad)}
@@ -693,8 +701,12 @@ const hourOf=d=>{const m=/^(\d{1,2})/.exec(String(d.time||"").trim());return m?M
 function ownersHTML(d){return d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}
 function dutyMap(list){
   const fs=[...FIELDS,...new Set(list.map(d=>d.field||"").filter(f=>!FIELDS.includes(f)))].filter(f=>list.some(d=>(d.field||"")===f));
+  const card=d=>`<button type="button" class="drow" data-did="${esc(d.id)}" title="${esc([d.cat,d.cycle+(d.day?" "+d.day:"")+(d.time?" "+d.time:""),d.desc,d.memo].filter(Boolean).join(" · "))}"><span class="r1"><span class="t">${esc(d.title)}</span><span class="o">${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</span></span><span class="cats">${cycLabel(d)}${(splitCats(d.cat).length?splitCats(d.cat):["기타"]).map(c=>`<span class="ctag">${esc(c)}</span>`).join("")}</span></button>`;
+  const GR=[["w","매주",d=>cycRank(d.cycle)<=1],["p","월·연 단위",d=>cycRank(d.cycle)===2||cycRank(d.cycle)===3],["r","수시",d=>cycRank(d.cycle)===4]];
+  const wkSort=(a,b)=>dayRank(a.day)-dayRank(b.day)||String(a.time).localeCompare(String(b.time))||catRank(a.cat)-catRank(b.cat);
   const grid=fs.map(f=>{const l=list.filter(d=>(d.field||"")===f);
-    return`<section class="dg" data-field="${esc(f)}" style="--fc:${FCOL[f]||"var(--line)"}"><div class="dg-h"><h3><span class="fdot"></span>${esc(f||"분야 없음")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-list">${l.map(d=>`<button type="button" class="drow" data-did="${esc(d.id)}" title="${esc([d.cat,d.cycle+(d.day?" "+d.day:"")+(d.time?" "+d.time:""),d.desc,d.memo].filter(Boolean).join(" · "))}"><span class="r1"><span class="t">${esc(d.title)}</span><span class="o">${d.owners.length?d.owners.map(pname).join(", "):`<span class="none">미배정</span>`}</span></span><span class="cats">${(splitCats(d.cat).length?splitCats(d.cat):["기타"]).map(c=>`<span class="ctag">${esc(c)}</span>`).join("")}</span></button>`).join("")}</div></section>`}).join("");
+    return`<section class="dg" style="--fc:${FCOL[f]||"var(--line)"}"><div class="dg-h"><h3><span class="fdot"></span>${esc(f||"분야 없음")}</h3><span class="meta num">${l.length}개</span></div><div class="dg-cols">${GR.map(([k,t,fn])=>{const g=l.filter(fn);if(k==="w")g.sort(wkSort);
+      return`<div class="dg-col" data-field="${esc(f)}" data-cyc="${k}"><div class="dg-ct">${t} <span class="num">${g.length}</span></div>${g.map(card).join("")||`<div class="col-empty">없음</div>`}</div>`}).join("")}</div></section>`}).join("");
   const cal=list.filter(onCalendar),days=d=>d.cycle==="매일"?DAYS7:dayList(d);
   const chip=(d,day)=>`<div class="wchip${d.pending?" pending":""}" draggable="true" data-did="${esc(d.id)}" data-day="${day}" style="--fc:${FCOL[d.field]||"var(--line)"}" tabindex="0" role="button"><span class="t">${d.time?`<span class="tm">${esc(d.time)}</span> `:""}${d.field?`<span class="f">(${esc(d.field)})</span> `:""}${esc(d.title)}${d.cycle!=="매주"?` <span class="cy">${esc(d.cycle)}</span>`:""}</span><span class="o">${ownersHTML(d)}</span></div>`;
   const cell=(day,h)=>{const items=cal.filter(d=>days(d).includes(day)&&hourOf(d)===h).sort((a,b)=>String(a.time).localeCompare(String(b.time))||catRank(a.cat)-catRank(b.cat));
@@ -717,7 +729,7 @@ function bindMap(body){
       e.dataTransfer.effectAllowed="copyMove";try{e.dataTransfer.setData("text/plain",x.dataset.did)}catch(_){}});
     x.addEventListener("dragend",()=>{setTimeout(()=>x._dragged=false,0);x.classList.remove("drag");dragDone();body.querySelectorAll(".over").forEach(o=>o.classList.remove("over","copy"));dragInfo=null})});
   body.querySelectorAll(".wc").forEach(w=>zone(w,info=>moveOnCalendar(info.id,info.day,w.dataset.day,w.dataset.hour===""?null:+w.dataset.hour)));
-  body.querySelectorAll(".dg[data-field]").forEach(sec=>zone(sec,info=>{const d=S.duties.find(x=>x.id===info.id);if(d)changeFieldCat(info.id,sec.dataset.field,d.cat)}));
+  body.querySelectorAll(".dg-col").forEach(col=>zone(col,info=>changeFieldCycle(info.id,col.dataset.field,col.dataset.cyc)));
 }
 function dragBegin(dock){if(!DU.dragging){DU.dragging=true;DU.busy++}if(dock)showDock(true)}
 function dragDone(){if(DU.dragging){DU.dragging=false;DU.busy=Math.max(0,DU.busy-1)}showDock(false);document.querySelectorAll(".over").forEach(o=>o.classList.remove("over","copy"))}
@@ -739,6 +751,9 @@ function assignTo(id,who,copy){const d=S.duties.find(x=>x.id===id);if(!d)return;
   let next=who===NONE?[]:copy?[...new Set([...d.owners,who])]:[who];
   if(next.join()===d.owners.join())return;
   saveDutyChange(d,{owners:next},who===NONE?`'${d.title}' → 미배정`:copy?`'${d.title}'을(를) ${who}에게도 복사했어요.`:`'${d.title}' → ${who}`)}
+function changeFieldCycle(id,f,k){const d=S.duties.find(x=>x.id===id);if(!d)return;const r=cycRank(d.cycle);
+  const same=k==="w"?r<=1:k==="r"?r===4:(r===2||r===3);const next={field:f};if(!same)next.cycle=k==="w"?"매주":k==="r"?"수시":"월 1회";if(next.cycle&&d.day&&!dayList(d).length)next.day="";
+  if(next.field===d.field&&!next.cycle)return;saveDutyChange(d,next,`'${d.title}' → ${f||"분야 없음"}${next.cycle?" · "+next.cycle:""}`)}
 function changeFieldCat(id,f,c){const d=S.duties.find(x=>x.id===id);if(!d||(d.field===f&&d.cat===c))return;saveDutyChange(d,{field:f,cat:c},`'${d.title}' → ${f||"분야 없음"} · ${c||"기타"}`)}
 async function moveOnCalendar(id,fromDay,toDay,hour){const d=S.duties.find(x=>x.id===id);if(!d)return;
   const prev={day:d.day,time:d.time,cycle:d.cycle};
@@ -782,7 +797,7 @@ function renderDutyBody(){const root=document.getElementById("duRoot");if(!root)
   const all=S.duties.length,none=S.duties.filter(d=>!d.owners.length).length;
   root.querySelector("#duHelp").innerHTML=DU.mode==="board"
     ?`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 카드를 다른 사람 칸으로 끌어다 놓으면 담당이 바뀌어요. 여러 명이 같이 하는 업무는 위에서 <b>복사</b>를 고르거나 <kbd>Alt</kbd>(<kbd>⌥</kbd>)를 누른 채 놓으세요. 카드를 누르면 자세히 고칠 수 있어요. <span style="color:var(--now)">주황 테두리</span>는 지금 집회 TF 메인을 맡은 사람이에요.`
-    :`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 업무를 누르면 담당·주기·요일·시간을 고칠 수 있고, 아래 주간 캘린더에도 바로 반영돼요. 업무를 끌면 아래에 간사 이름이 떠요. 이름 위에 놓으면 담당이 바뀌고, 다른 분야 묶음에 놓으면 분야가, 주간 캘린더 칸에 놓으면 요일·시간이 바뀌어요. <button class="linkbtn" type="button" onclick="document.querySelector('.wk-panel').scrollIntoView({behavior:'smooth'})">주간 업무 캘린더로 ↓</button>`;
+    :`전체 업무 <b class="num">${all}</b>개 · 미배정 <b class="num" style="color:var(--bad)">${none}</b>개. 업무를 누르면 담당·주기·요일·시간을 고칠 수 있고, 아래 주간 캘린더에도 바로 반영돼요. 업무를 끌면 아래에 간사 이름이 떠요. 이름 위에 놓으면 담당이 바뀌고, 다른 분야·주기 칸에 놓으면 분야와 주기가, 주간 캘린더 칸에 놓으면 요일·시간이 바뀌어요. <button class="linkbtn" type="button" onclick="document.querySelector('.wk-panel').scrollIntoView({behavior:'smooth'})">주간 업무 캘린더로 ↓</button>`;
   const body=root.querySelector("#duBody"),list=dutyFiltered();
   const prev=body.querySelector(".board");const sx=prev?prev.scrollLeft:0;const sy=[...body.querySelectorAll(".col-b")].map(c=>c.scrollTop);
   if(DU.mode==="map"){const wk=body.querySelector(".wk");const wx=wk?wk.parentElement.scrollLeft:0;body.innerHTML=`<div class="stack">${dutyMap(list)}</div>`;bindMap(body);return}
