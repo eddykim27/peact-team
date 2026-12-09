@@ -42,10 +42,11 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'all') {
     try {
-      let text = cachedJson_();
+      let text = p.fresh ? null : cachedJson_();
       if (!text) {
+        const gen = cacheGen_();
         text = JSON.stringify({ ok: true, data: getData() });
-        putCache_(text);
+        if (cacheGen_() === gen) putCache_(text); // 읽는 도중에 저장이 있었으면 캐시에 넣지 않음
       }
       return ContentService.createTextOutput(text).setMimeType(ContentService.MimeType.JSON);
     }
@@ -83,8 +84,10 @@ function clearCache_() {
     const n = parseInt(c.get('data_n') || '0', 10);
     const keys = ['data_n']; for (let i = 0; i < n; i++) keys.push('data_' + i);
     c.removeAll(keys);
+    c.put('gen', String(Date.now()) + Math.random(), 21600); // 저장할 때마다 세대 번호를 바꿔, 저장 전에 읽은 내용이 캐시에 들어가지 않게
   } catch (err) { console.log(err); }
 }
+function cacheGen_() { try { return CacheService.getScriptCache().get('gen') || ''; } catch (err) { return ''; } }
 function cachedJson_() {
   try {
     const c = CacheService.getScriptCache();

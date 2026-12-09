@@ -383,7 +383,7 @@ const API=window.__API;
 async function call_(r){if(!r.ok)throw new Error("시트 서버가 응답하지 않아요 ("+r.status+")");const j=await r.json();if(!j.ok)throw new Error(j.error||"요청을 처리하지 못했어요.");return j.data}
 let bootUsed=false;
 async function run(fn,...args){
-  if(fn==="getData"){
+  if(fn==="getData"){if(args[0]==="fresh")return call_(await fetch(API+"?action=all&fresh=1&t="+Date.now(),{credentials:"omit"}));
     if(!bootUsed&&window.__boot){bootUsed=true;const j=await window.__boot;if(j&&j.ok)return j.data}
     return call_(await fetch(API+"?action=all&t="+Date.now(),{credentials:"omit"}))}
   return call_(await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})}))}
@@ -391,7 +391,7 @@ async function run(fn,...args){
 const CACHE_KEY="pia-calendar-cache-v1";
 function saveCache(d){try{localStorage.setItem(CACHE_KEY,JSON.stringify(d))}catch(_){}}
 function readCache(){try{const t=localStorage.getItem(CACHE_KEY);return t?JSON.parse(t):null}catch(_){return null}}
-async function write(fn,...args){S.saving++;setSync();try{return await run(fn,...args)}finally{S.saving--;setSync()}}
+async function write(fn,...args){S.saving++;S.wseq=(S.wseq||0)+1;setSync();try{return await run(fn,...args)}finally{S.saving--;setSync()}}
 function parse(d){S.url=d.url;document.getElementById("sheetLink").href=d.url;
   S.events=(d.ev||[]).slice(1).filter(r=>r[0]).map(r=>({id:r[0],name:r[1]||"",type:r[2]||"",start:pd(r[3]),end:pd(r[4])||pd(r[3]),pm:r[5]||"",ps:r[6]||"",dm:r[7]||"",ds:r[8]||"",vm:r[9]||"",vs:r[10]||"",videos:r[11]||"",promos:r[12]||"",memo:r[13]||""}));
   S.tasks=[];(d.ck||[]).slice(1).forEach((r,i)=>{if(!r[0])return;S.tasks.push({id:r[0],ev:r[1]||"",phase:r[2]||"기획",title:r[3]||"",who:r[4]||"",due:pd(r[5]),done:!!(d.done||[])[i],memo:r[7]||"",desc:r[8]||""})});
@@ -399,8 +399,12 @@ function parse(d){S.url=d.url;document.getElementById("sheetLink").href=d.url;
   if(d.du)parseDuty(d);else S.duties=null;
   S.hues=null;S.updatedAt=d.at;S.loaded=true;S.err=null}
 let busyLoad=false;
-async function load(){if(busyLoad||S.saving||(typeof DU!=="undefined"&&DU.busy))return;busyLoad=true;
-  try{const d=await run("getData");if(!S.saving){parse(d);saveCache(d);render()}}
+/* 저장 직후: 진행 중인 옛 불러오기를 기다리지 않고, 서버 캐시를 건너뛴 최신 내용을 바로 받음 */
+async function reload(){busyLoad=false;await load(true)}
+async function load(fresh){if(busyLoad||S.saving||(typeof DU!=="undefined"&&DU.busy))return;busyLoad=true;const seq=S.wseq||0;
+  try{const d=await run("getData",fresh?"fresh":undefined);
+    // 불러오는 사이에 저장이 있었으면 이 (옛) 내용은 버리고 저장 후 내용을 다시 받음
+    if(S.saving||(S.wseq||0)!==seq){refreshSoon()}else{parse(d);saveCache(d);render()}}
   catch(e){S.err=(e&&e.message==="Failed to fetch")?"시트 서버에 연결하지 못했어요. Apps Script 배포의 액세스 권한이 '모든 사용자'인지, 새 버전으로 배포했는지 확인해 주세요.":(e&&e.message||String(e));showStatus();if(!S.loaded)render()}
   finally{busyLoad=false;setSync();showStatus()}}
 function setSync(){const el=document.getElementById("sync");if(S.saving){el.textContent="저장 중…";return}
@@ -415,13 +419,13 @@ const errText=e=>(e&&e.message||"저장하지 못했어요.").replace(/^Exceptio
 /* ---------- actions ---------- */
 /* 저장이 끝나면 화면은 이미 바뀌어 있으니, 시트 새로 읽기는 뒤에서 조용히 */
 let refreshTimer=null;
-function refreshSoon(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{if(S.saving)refreshSoon();else load()},1500)}
+function refreshSoon(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{if(S.saving||(typeof DU!=="undefined"&&DU.busy))refreshSoon();else{busyLoad=false;load(true)}},1500)}
 async function toggleTask(t,box){const prev=t.done;t.done=box.checked;render();
   try{await write("setDone",t.id,t.done)}catch(e){t.done=prev;render();toast(errText(e))}}
 async function saveTask(t,f){
   if(!t&&f.elements["scope"]&&f.elements["scope"].value==="all"){const c={phase:f.elements["phase"].value,title:f.elements["title"].value.trim(),desc:f.elements["desc"].value.trim(),role:f.elements["role"].value,off:f.elements["off"].value};
     if(!c.title){toast("업무 이름을 적어 주세요.");return}
-    try{const n=await write("addCommonTask",c);S.editing=null;toast(`모든 집회 공통 업무로 추가했어요. 체크리스트가 있는 집회 ${n}곳에 들어갔어요.`);load()}catch(e){toast(errText(e))}return}
+    try{const n=await write("addCommonTask",c);S.editing=null;toast(`모든 집회 공통 업무로 추가했어요. 체크리스트가 있는 집회 ${n}곳에 들어갔어요.`);reload()}catch(e){toast(errText(e))}return}
   const v={id:t?t.id:"",ev:f.dataset.ev,phase:f.elements["phase"].value,title:f.elements["title"].value.trim(),who:f.elements["who"].value.trim(),due:f.elements["due"].value,memo:f.elements["memo"].value.trim(),desc:f.elements["desc"].value.trim()};
   if(!v.title){toast("업무 이름을 적어 주세요.");return}
   // 화면을 먼저 바꾸고, 시트 저장은 뒤에서
@@ -435,7 +439,7 @@ async function delTask(t){if(!await confirmBox(`'${t.title}' 업무를 삭제할
   const idx=S.tasks.indexOf(t);S.tasks=S.tasks.filter(x=>x!==t);S.editing=null;render();
   try{await write("deleteTask",t.id);toast("업무를 지웠어요.");refreshSoon()}catch(e){S.tasks.splice(Math.max(0,idx),0,t);render();toast(errText(e))}}
 async function genChecklist(ev,btn){btn.disabled=true;
-  try{const n=await write("generateChecklist",ev.id);toast(`업무 ${n}개를 만들었어요.`);load()}catch(e){btn.disabled=false;toast(errText(e))}}
+  try{const n=await write("generateChecklist",ev.id);toast(`업무 ${n}개를 만들었어요.`);reload()}catch(e){btn.disabled=false;toast(errText(e))}}
 async function saveEvent(ev,f){const g=n=>f.elements[n].value.trim();if(!g("name")){toast("집회 이름을 적어 주세요.");return}
   const v={id:ev?ev.id:"",name:g("name"),type:g("type"),start:g("start"),end:g("end")||g("start"),pm:g("pm"),ps:g("ps"),dm:g("dm"),ds:g("ds"),vm:g("vm"),vs:g("vs"),videos:g("videos"),promos:g("promos"),memo:g("memo")};
   try{let res=await write("saveEvent",v);
@@ -444,7 +448,7 @@ async function saveEvent(ev,f){const g=n=>f.elements[n].value.trim();if(!g("name
       toast(yes?`유형을 바꾸고 체크리스트 ${res.regenerated||0}개를 새로 셋팅했어요.`:"유형은 그대로 두고 나머지 정보만 저장했어요.")}
     else if(ev&&res&&res.regenerated)toast(`유형을 바꾸고 체크리스트 ${res.regenerated}개를 새로 셋팅했어요.`);
     else toast(ev?"집회 정보를 저장했어요.":"새 집회를 추가하고 템플릿 체크리스트를 셋팅했어요.");
-    await load();go("event-"+(res&&res.id||res))}catch(e){toast(errText(e))}}
+    await reload();go("event-"+(res&&res.id||res))}catch(e){toast(errText(e))}}
 function confirmBox(title,sub,yes){return new Promise(res=>{const o=document.createElement("div");o.className="modal-bg";
   o.innerHTML=`<div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mdl-t"><h3 id="mdl-t">${esc(title)}</h3>${sub?`<p class="meta">${esc(sub)}</p>`:""}<div class="row"><span class="grow"></span><button class="btn" type="button" data-a="no">아니요</button><button class="btn primary danger-bg" type="button" data-a="yes">${esc(yes||"네, 변경할게요")}</button></div></div>`;
   document.body.appendChild(o);const done=v=>{o.remove();res(v)};
@@ -850,7 +854,7 @@ async function delEvent(e){const n=tasksOf(e.id).length;
   const evs=S.events,ts=S.tasks;S.events=S.events.filter(x=>x!==e);S.tasks=S.tasks.filter(t=>t.ev!==e.id);go(isPast(e)?"past":"overview");
   try{await write("deleteEvent",e.id);toast("집회를 삭제했어요.");refreshSoon()}catch(err){S.events=evs;S.tasks=ts;render();toast(errText(err))}}
 document.addEventListener("click",ev=>{const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go)}});
-document.getElementById("refresh").onclick=async()=>{await load();toast("시트를 다시 불러왔어요.")};
+document.getElementById("refresh").onclick=async()=>{await reload();toast("시트를 다시 불러왔어요.")};
 {const c=readCache();if(c){try{parse(c);S.cached=true}catch(_){}}}
 render();load();
 setInterval(()=>{if(!document.hidden&&!S.editing&&S.view!=="new-event"&&!S.view.startsWith("edit-"))load()},30000);
