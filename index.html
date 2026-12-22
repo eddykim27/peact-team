@@ -818,7 +818,9 @@
       const record = memData[day];
       if (record && !isBeforeHire && !isAfterResign && !off) {
         if (record.st !== '휴무' && (record.in || record.out || !['외근', '출장'].includes(record.st))) timeHtml = timesHtml(record);
-        const key = classifyDay(currentMemberId, currentYear, currentMonth, day, record);
+        let key = classifyDay(currentMemberId, currentYear, currentMonth, day, record);
+        // 본인 근무일이 아닌 날(예: 원래 쉬는 요일)에 나와서 찍은 기록은 늦어도 지각으로 보이지 않게 합니다
+        if (key === 'late' && !isRequiredWorkDay(currentMemberId, currentYear, currentMonth, day)) key = 'ok';
         // 출퇴근기록의 상태가 '휴무'인 날도 개인 휴가로 표시합니다
         const shown = key === 'off' ? 'leave' : key;
         statusHtml = statusPill(shown, shown === 'leave' ? (record.memo || '휴가') : null);
