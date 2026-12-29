@@ -265,6 +265,11 @@
   .memo-actions .danger { color: var(--late); margin-right: auto; }
   .memo-actions button[disabled] { opacity: .5; cursor: wait; }
   .memo-status { font-size: 13px; min-height: 1.2em; }
+  .paid-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--late-bg); color: var(--late); font-weight: 700; font-size: 15px; cursor: pointer; }
+  .paid-row.done { background: var(--ok-bg); color: var(--ok); }
+  .paid-row input { width: 20px; height: 20px; accent-color: var(--ok); cursor: pointer; }
+  .paid-row small { font-weight: 400; opacity: .8; margin-left: auto; font-size: 12px; }
+  .paid-pill { margin-top: 4px !important; }
   .memo-status.err { color: var(--late); }
   .legend { display: flex; flex-wrap: wrap; gap: 8px; }
   .legend .status { margin: 0; font-weight: 500; font-size: 12px; padding: 5px 11px; }
@@ -351,6 +356,7 @@
   <form class="memo-box" id="memo-form">
     <div><h3 id="memo-title">메모</h3><p id="memo-sub">시트의 출퇴근기록 메모 칸에 저장돼요. 메모가 있는 날은 정상출근으로 처리돼요.</p></div>
     <textarea id="memo-text" maxlength="200" placeholder="예: 병원 다녀옴, 외부 미팅"></textarea>
+    <label class="paid-row" id="paid-row" hidden><input type="checkbox" id="paid-check"><span>지각비 납부 완료</span><small id="paid-note"></small></label>
     <div class="memo-status" id="memo-status"></div>
     <div class="memo-actions">
       <button type="button" class="danger" id="memo-delete">메모 지우기</button>
@@ -441,7 +447,7 @@
       if (st && !KNOWN_ST.includes(st)) { memo = memo ? st + ' / ' + memo : st; st = ''; }
       const key = `${y}-${mo}`;
       monthsSeen.add(y * 100 + mo);
-      ((attendanceDatabase[key] ||= {})[id] ||= {})[d] = { in: normTime(r[4]), out: normTime(r[5]), st, memo };
+      ((attendanceDatabase[key] ||= {})[id] ||= {})[d] = { in: normTime(r[4]), out: normTime(r[5]), st, memo, paid: !!clean(r[8]) };
     });
 
     // 3) 예외사항
@@ -824,6 +830,7 @@
         // 출퇴근기록의 상태가 '휴무'인 날도 개인 휴가로 표시합니다
         const shown = key === 'off' ? 'leave' : key;
         statusHtml = statusPill(shown, shown === 'leave' ? (record.memo || '휴가') : null);
+        if (shown === 'late' && record.paid) statusHtml += `<span class="status s-ok paid-pill">${icon('check')}지각비 납부 완료!</span>`;
         cell.classList.remove('is-off');
         cell.classList.add('st-' + shown);
         if (record.memo && shown !== 'leave') memoHtml = `<div class="cal-memo-block">${icon('chat')}<span>${esc(record.memo)}</span></div>`;
@@ -882,10 +889,42 @@
     document.getElementById('memo-title').textContent = `${meta.name} · ${m}월 ${d}일`;
     document.getElementById('memo-text').value = rec?.memo || '';
     document.getElementById('memo-delete').hidden = !rec?.memo;
+    const late = !!rec && !offException(memId, y, m, d) && isRequiredWorkDay(memId, y, m, d) && classifyDay(memId, y, m, d, rec) === 'late';
+    document.getElementById('paid-row').hidden = !late;
+    setPaidUI(!!rec?.paid);
     const st = document.getElementById('memo-status'); st.textContent = ''; st.className = 'memo-status';
     document.getElementById('memo-modal').hidden = false;
     setTimeout(() => document.getElementById('memo-text').focus(), 30);
   }
+  function setPaidUI(paid) {
+    document.getElementById('paid-check').checked = paid;
+    document.getElementById('paid-row').classList.toggle('done', paid);
+    document.getElementById('paid-note').textContent = paid ? '달력에 표시돼요' : '체크하면 바로 저장돼요';
+  }
+  function applyPaidLocally(t, paid) {
+    if (!Array.isArray(raw.log)) return;
+    const row = raw.log.slice(1).find(r => +r[0] === t.y && +r[1] === t.m && +r[2] === t.d && clean(r[3]) === t.name);
+    if (row) { while (row.length < 9) row.push(''); row[8] = paid ? '완료' : ''; }
+    scheduleRender();
+  }
+  async function savePaid(paid) {
+    if (!memoTarget) return;
+    const t = memoTarget;
+    const box = document.getElementById('paid-check');
+    const st = document.getElementById('memo-status');
+    box.disabled = true;
+    st.className = 'memo-status'; st.textContent = '저장하는 중이에요…';
+    try {
+      const res = await memoJsonp({ action: 'paid', k: MEMO_KEY, name: t.name, y: t.y, m: t.m, d: t.d, paid: paid ? 1 : 0 });
+      if (res && res.ok) { setPaidUI(paid); applyPaidLocally(t, paid); st.textContent = paid ? '지각비 납부 완료로 저장했어요.' : '납부 완료 표시를 지웠어요.'; }
+      else { setPaidUI(!paid); st.className = 'memo-status err'; st.textContent = (res && res.message) || '저장하지 못했어요. 잠시 후 다시 해주세요.'; }
+    } catch (e) {
+      setPaidUI(!paid); st.className = 'memo-status err'; st.textContent = '연결이 안 돼요. 인터넷 연결을 확인하고 다시 해주세요.';
+    } finally {
+      box.disabled = false;
+    }
+  }
+  document.getElementById('paid-check').addEventListener('change', e => savePaid(e.target.checked));
   function closeMemo() { document.getElementById('memo-modal').hidden = true; memoTarget = null; }
   function applyMemoLocally(t, memo) {
     if (!Array.isArray(raw.log)) return;

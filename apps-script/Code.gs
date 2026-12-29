@@ -42,6 +42,7 @@ function doGet(e) {
 function handle_(p) {
   if (p.ping) return { ok: true, message: 'pong' };
   if (p.action === 'memo') return saveMemo_(p);
+  if (p.action === 'paid') return savePaid_(p);
   if (String(p.k || '') !== SECRET) return { ok: false, code: 'key', message: '사무실 QR코드로 다시 열어주세요.' };
 
   const name = String(p.name || '').trim();
@@ -130,6 +131,31 @@ function saveMemo_(p) {
     }
     audit_(ss, name, 'memo', memo ? '메모 저장: ' + memo : '메모 삭제', NaN, NaN, NaN, null);
     return { ok: true, memo: memo, message: memo ? '메모를 저장했어요.' : '메모를 지웠어요.' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ---------- 대시보드에서 지각비 납부 완료 표시 ----------
+// '출퇴근기록'의 I열(지각비)에 '완료'를 적거나 지웁니다.
+function savePaid_(p) {
+  if (String(p.k || '') !== SECRET) return { ok: false, code: 'key', message: '저장 권한이 없어요.' };
+  const name = String(p.name || '').trim();
+  const y = parseInt(p.y, 10), m = parseInt(p.m, 10), d = parseInt(p.d, 10);
+  const paid = String(p.paid) === '1';
+  if (!name || !y || !m || !d) return { ok: false, message: '이름과 날짜가 필요해요.' };
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = ss.getSheetByName(TAB_LOG);
+    if (!sh.getRange(1, 9).getDisplayValue()) sh.getRange(1, 9).setValue('지각비');
+    const row = findRow_(sh, [y, m, d], name);
+    if (!row) return { ok: false, message: '그날 출퇴근 기록을 찾지 못했어요.' };
+    sh.getRange(row, 9).setValue(paid ? '완료' : '');
+    audit_(ss, name, 'memo', (paid ? '지각비 납부 완료: ' : '지각비 납부 취소: ') + y + '-' + m + '-' + d, NaN, NaN, NaN, null);
+    return { ok: true, paid: paid };
   } finally {
     lock.releaseLock();
   }
