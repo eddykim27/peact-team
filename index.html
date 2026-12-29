@@ -270,6 +270,16 @@
   .paid-row input { width: 20px; height: 20px; accent-color: var(--ok); cursor: pointer; }
   .paid-row small { font-weight: 400; opacity: .8; margin-left: auto; font-size: 12px; }
   .paid-pill { margin-top: 4px !important; }
+  .paid-bulk-btn { color: var(--late); border-color: color-mix(in srgb, var(--late) 35%, transparent); background: var(--late-bg); font-weight: 700; }
+  .paid-bulk-btn.all-paid { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
+  .paid-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
+  .paid-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+  .paid-item input { width: 18px; height: 18px; accent-color: var(--ok); cursor: pointer; }
+  .paid-item .num { margin-left: auto; color: var(--late); font-weight: 600; }
+  .paid-item.on { background: var(--ok-bg); border-color: transparent; }
+  .paid-item.on .num { color: var(--ok); }
+  .paid-sum { font-size: 13px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .link-like { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 13px; padding: 0; }
   .memo-status.err { color: var(--late); }
   .legend { display: flex; flex-wrap: wrap; gap: 8px; }
   .legend .status { margin: 0; font-weight: 500; font-size: 12px; padding: 5px 11px; }
@@ -342,6 +352,7 @@
         <div class="cal-who" id="calendar-view-headline"></div>
         <div class="chips">
           <span id="calendar-chips" class="chips"></span>
+          <button class="print-btn paid-bulk-btn" id="paid-bulk-btn" type="button" hidden></button>
           <button class="print-btn" id="print-btn" onclick="window.print()"><svg class="ico" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>A4 인쇄</button>
         </div>
       </div>
@@ -350,6 +361,19 @@
       <div class="cal-hint"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>날짜를 누르면 그날 메모를 쓰거나 고칠 수 있어요</div>
     </div>
   </section>
+</div>
+
+<div class="memo-modal" id="paid-modal" hidden role="dialog" aria-modal="true" aria-labelledby="paid-title">
+  <form class="memo-box" id="paid-form">
+    <div><h3 id="paid-title">지각비 체크하기</h3><p>납부한 날짜를 체크하고 저장하면 한 번에 적용돼요. 체크를 풀면 납부 표시가 지워져요.</p></div>
+    <div class="paid-sum"><span id="paid-sum"></span><button type="button" class="link-like" id="paid-all">모두 선택</button></div>
+    <div class="paid-list" id="paid-list"></div>
+    <div class="memo-status" id="paid-status"></div>
+    <div class="memo-actions">
+      <button type="button" id="paid-cancel">취소</button>
+      <button type="submit" class="primary" id="paid-save">저장</button>
+    </div>
+  </form>
 </div>
 
 <div class="memo-modal" id="memo-modal" hidden role="dialog" aria-modal="true" aria-labelledby="memo-title">
@@ -778,6 +802,15 @@
       `<span class="chip">${icon('login')}출근 <span class="num">${attended}</span>일</span>` +
       `<span class="chip ${late > 0 ? 'bad' : ''}">${icon('alert')}지각 <span class="num">${late}</span>회</span>` +
       `<span class="chip ${lateMin > 0 ? 'bad' : ''}">${icon('timer')}<span class="num">${lateMin}</span>분</span>`;
+    {
+      const lateDays = lateDaysOf(currentMemberId, currentYear, currentMonth);
+      const unpaid = lateDays.filter(x => !x.paid).length;
+      const b = document.getElementById('paid-bulk-btn');
+      b.hidden = !lateDays.length;
+      b.classList.toggle('all-paid', lateDays.length > 0 && !unpaid);
+      b.innerHTML = `${icon(unpaid ? 'alert' : 'check')}${unpaid ? `지각비 체크하기 · 미납 ${unpaid}건` : '지각비 모두 납부'}`;
+      b.onclick = () => openPaidBulk(currentMemberId, currentYear, currentMonth);
+    }
 
     const now = new Date();
     grid.innerHTML = '';
@@ -955,6 +988,81 @@
   document.getElementById('memo-cancel').onclick = closeMemo;
   document.getElementById('memo-modal').addEventListener('click', e => { if (e.target.id === 'memo-modal') closeMemo(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('memo-modal').hidden) closeMemo(); });
+
+  /* ================= 지각비 한 번에 체크하기 ================= */
+  // 그 달에 '지각'으로 세는 날 목록 (달력의 지각 표시와 같은 기준)
+  function lateDaysOf(memId, y, m) {
+    const md = getMemberMonth(memId, y, m);
+    const out = [];
+    for (let d = 1; d <= getDaysInMonth(y, m); d++) {
+      const rec = md[d];
+      if (!rec || offException(memId, y, m, d) || !isRequiredWorkDay(memId, y, m, d)) continue;
+      if (classifyDay(memId, y, m, d, rec) !== 'late') continue;
+      const inM = toMin(rec.in), tM = toMin(targetTimeFor(memId, y, m, d).time);
+      out.push({ d, in: rec.in, min: (inM !== null && tM !== null && inM > tM) ? inM - tM : 0, paid: !!rec.paid });
+    }
+    return out;
+  }
+  let paidBulk = null;
+  function openPaidBulk(memId, y, m) {
+    const meta = staffMeta[memId];
+    const days = lateDaysOf(memId, y, m);
+    paidBulk = { name: meta.name, y, m, days };
+    document.getElementById('paid-title').textContent = `${meta.name} · ${m}월 지각비`;
+    const list = document.getElementById('paid-list');
+    list.innerHTML = days.map(x => {
+      const dow = dayNames[new Date(y, m - 1, x.d).getDay()];
+      return `<label class="paid-item ${x.paid ? 'on' : ''}"><input type="checkbox" data-d="${x.d}" ${x.paid ? 'checked' : ''}><span>${m}/${x.d} (${dow}) · 출근 ${esc(x.in || '--:--')}</span><span class="num">${x.min}분</span></label>`;
+    }).join('');
+    list.querySelectorAll('input').forEach(i => i.onchange = () => { i.closest('.paid-item').classList.toggle('on', i.checked); updatePaidSum(); });
+    const st = document.getElementById('paid-status'); st.textContent = ''; st.className = 'memo-status';
+    updatePaidSum();
+    document.getElementById('paid-modal').hidden = false;
+  }
+  function updatePaidSum() {
+    const boxes = [...document.querySelectorAll('#paid-list input')];
+    const on = boxes.filter(b => b.checked);
+    const minOn = on.reduce((a, b) => a + (paidBulk.days.find(x => x.d === +b.dataset.d)?.min || 0), 0);
+    document.getElementById('paid-sum').textContent = `지각 ${boxes.length}회 중 ${on.length}회 체크 · ${minOn}분`;
+    document.getElementById('paid-all').textContent = on.length === boxes.length ? '모두 해제' : '모두 선택';
+  }
+  document.getElementById('paid-all').onclick = () => {
+    const boxes = [...document.querySelectorAll('#paid-list input')];
+    const target = !boxes.every(b => b.checked);
+    boxes.forEach(b => { b.checked = target; b.closest('.paid-item').classList.toggle('on', target); });
+    updatePaidSum();
+  };
+  function closePaidBulk() { document.getElementById('paid-modal').hidden = true; paidBulk = null; }
+  document.getElementById('paid-cancel').onclick = closePaidBulk;
+  document.getElementById('paid-modal').addEventListener('click', e => { if (e.target.id === 'paid-modal') closePaidBulk(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('paid-modal').hidden) closePaidBulk(); });
+  document.getElementById('paid-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!paidBulk) return;
+    const t = paidBulk;
+    const changes = [...document.querySelectorAll('#paid-list input')]
+      .map(b => ({ d: +b.dataset.d, paid: b.checked }))
+      .filter(c => c.paid !== t.days.find(x => x.d === c.d).paid);
+    const st = document.getElementById('paid-status');
+    if (!changes.length) { closePaidBulk(); return; }
+    const btns = ['paid-save', 'paid-cancel'].map(id => document.getElementById(id));
+    btns.forEach(b => b.disabled = true);
+    let done = 0, failed = 0, lastMsg = '';
+    for (const c of changes) {
+      st.className = 'memo-status'; st.textContent = `저장하는 중이에요… (${done + failed + 1}/${changes.length})`;
+      try {
+        const res = await memoJsonp({ action: 'paid', k: MEMO_KEY, name: t.name, y: t.y, m: t.m, d: c.d, paid: c.paid ? 1 : 0 });
+        if (res && res.ok) { done++; const row = raw.log.slice(1).find(r => +r[0] === t.y && +r[1] === t.m && +r[2] === c.d && clean(r[3]) === t.name); if (row) { while (row.length < 9) row.push(''); row[8] = c.paid ? '완료' : ''; } }
+        else { failed++; lastMsg = (res && res.message) || ''; }
+      } catch (err) { failed++; lastMsg = '연결이 안 돼요.'; }
+    }
+    btns.forEach(b => b.disabled = false);
+    scheduleRender();
+    if (!failed) { closePaidBulk(); return; }
+    st.className = 'memo-status err';
+    st.textContent = `${done}건 저장, ${failed}건 실패했어요. ${lastMsg} 잠시 후 다시 저장해 주세요.`;
+    t.days = lateDaysOf(staffMeta[currentMemberId] && staffMeta[currentMemberId].name === t.name ? currentMemberId : Object.keys(staffMeta).find(id => staffMeta[id].name === t.name), t.y, t.m);
+  });
 
   function openTab(tabId) {
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
